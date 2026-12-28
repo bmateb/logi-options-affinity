@@ -110,6 +110,19 @@ namespace Loupedeck.DialcraftPlugin
 
         internal void RunCatalogCommand(String id) => _ = this.TryRunAsync(ScriptLibrary.Command(id), output => ScriptLibrary.ReadAnswer(output));
 
+        internal void Scroll(Int32 steps, ModifierKey modifiers)
+        {
+            try
+            {
+                MacScroll.Send(steps, modifiers);
+            }
+            catch (Exception ex)
+            {
+                PluginLog.Warning(ex, "Action failed");
+                this.OnPluginStatusChanged(Loupedeck.PluginStatus.Warning, ex.Message);
+            }
+        }
+
         internal void SendKeys(String keys)
         {
             var (key, modifiers) = Shortcuts.ParseKeys(keys);

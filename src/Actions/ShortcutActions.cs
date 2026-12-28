@@ -23,6 +23,12 @@ namespace Loupedeck.DialcraftPlugin
             var plugin = (DialcraftPlugin)this.Plugin;
             if (plugin.Shortcuts.Buttons.FirstOrDefault(b => b.Id == actionParameter) is { } button)
             {
+                if (Shortcuts.TryParseScroll(button.Keys, out var direction, out var modifiers))
+                {
+                    plugin.Scroll(direction, modifiers);
+                    return;
+                }
+
                 plugin.SendKeys(button.Keys);
             }
         }
@@ -59,9 +65,16 @@ namespace Loupedeck.DialcraftPlugin
             if (plugin.Shortcuts.Dials.FirstOrDefault(d => d.Id == actionParameter) is { } dial)
             {
                 PluginLog.Info($"Dial {dial.Id} turned by {diff}");
+                var keys = diff < 0 ? dial.Left : dial.Right;
+                if (Shortcuts.TryParseScroll(keys, out var direction, out var modifiers))
+                {
+                    plugin.Scroll(direction * Math.Abs(diff), modifiers);
+                    return;
+                }
+
                 for (var i = 0; i < Math.Abs(diff); i++)
                 {
-                    plugin.SendKeys(diff < 0 ? dial.Left : dial.Right);
+                    plugin.SendKeys(keys);
                 }
             }
         }

@@ -181,6 +181,7 @@
     "brushChoice": "brush",
     "brushRotation": "rotate-clockwise",
     "zoom": "zoom",
+    "canvasRotation": "rotate-rectangle",
     "tracking": "letter-spacing",
     "leading": "line-height",
     "baselineShift": "baseline",

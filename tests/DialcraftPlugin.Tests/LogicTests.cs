@@ -87,7 +87,7 @@ public class LogicTests
 
         Assert.Equal(new ShortcutButton("penTool", "Pen Tool", "Tools", "Shift+P"), shortcuts.Buttons.Single(b => b.Id == "penTool"));
         Assert.Equal(new ShortcutButton("mine", "Mine", "My Shortcuts", "Mod+Alt+9"), shortcuts.Buttons.Last());
-        Assert.Equal(new ShortcutDial("zoom", "Zoom", "View", "Mod+[", "Mod+="), shortcuts.Dials.Single(d => d.Id == "zoom"));
+        Assert.Equal(new ShortcutDial("zoom", "Zoom", "View", "Mod+[", "Mod+Add"), shortcuts.Dials.Single(d => d.Id == "zoom"));
         Assert.Equal(Shortcuts.Defaults.Buttons.Count + 1, shortcuts.Buttons.Count);
     }
 
@@ -102,5 +102,17 @@ public class LogicTests
     {
         Assert.Distinct(Catalog.Dials.Select(a => a.Id));
         Assert.Distinct(Catalog.Commands.Select(a => a.Id));
+    }
+
+    [Theory]
+    [InlineData("Shift+Cmd+ScrollUp", 1, 0x120000UL)]
+    [InlineData("Ctrl+Alt+scrolldown", -1, 0xC0000UL)]
+    [InlineData("Mod+ScrollUp", 1, 0x100000UL)]
+    public void Reads_scrolling(string keys, int direction, ulong flags)
+    {
+        Assert.True(Shortcuts.TryParseScroll(keys, out var actual, out var modifiers));
+        Assert.Equal(direction, actual);
+        Assert.Equal(flags, MacScroll.Flags(modifiers));
+        Assert.False(Shortcuts.TryParseScroll("Mod+Add", out _, out _));
     }
 }

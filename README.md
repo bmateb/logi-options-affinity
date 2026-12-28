@@ -15,7 +15,7 @@ You need a Mac, Affinity 3.3.3 or newer, and Logi Options+ with Logi Plugin Serv
 
 ## Actions
 
-There are 327 buttons and 39 dials. 153 buttons and 29 dials run inside Affinity; the rest press Affinity's own Mac shortcuts, taken from its [help pages](https://www.affinity.studio/help/workspace-shortcuts-workspace/).
+There are 327 buttons and 40 dials. 153 buttons and 29 dials run inside Affinity; the rest press Affinity's own Mac shortcuts, taken from its [help pages](https://www.affinity.studio/help/workspace-shortcuts-workspace/).
 
 ### Keypad pages
 
@@ -46,7 +46,10 @@ A tool key does what it does in the studio you are in: `C` is Crop in the Pixel 
 | Live filter | Gaussian blur, clarity, sharpen, vignette, noise |
 | Brush | Size, hardness, rotation, choose brush |
 | Text | Font size, tracking, leading, baseline |
-| Other | Undo / redo, zoom, page, grow / shrink selection, select node |
+| View | Zoom, rotate canvas |
+| Other | Undo / redo, page, grow / shrink selection, select node |
+
+**Rotate Layer** turns the selected layers. **Rotate Canvas** turns only your view of the document, as `⇧⌘` and scrolling does: keep the pointer over the document. The **Reset Rotation** button sets it straight again.
 
 Pressing a layer, adjustment or live filter dial resets its value. Adjustment and filter dials edit the matching layer on the selected layer, and add one if there is none.
 
@@ -62,7 +65,7 @@ Pressing a layer, adjustment or live filter dial resets its value. Adjustment an
 
 Assign **Open My Files** to a button and press it to open your folder.
 
-**Shortcuts.** If you changed a shortcut in Affinity, or want a button for something that has none, give it a shortcut in Affinity and add it to `shortcuts.json`. List only your changes: an entry with the `id` of an existing button changes that button, and a new `id` adds one. The built-in ones are in [shortcuts.json](src/Resources/shortcuts.json). `Mod` is the Command key.
+**Shortcuts.** If you changed a shortcut in Affinity, or want a button for something that has none, give it a shortcut in Affinity and add it to `shortcuts.json`. List only your changes: an entry with the `id` of an existing button changes that button, and a new `id` adds one. The built-in ones are in [shortcuts.json](src/Resources/shortcuts.json). `Mod` is the Command key. `ScrollUp` and `ScrollDown` scroll at the pointer with the modifiers held, such as `Shift+Cmd+ScrollUp`.
 
 ```json
 { "id": "penTool", "keys": "Shift+P" }
@@ -106,6 +109,7 @@ New files and changes to `shortcuts.json` and `colours.json` show up after **Opt
 - Windows. The code is written for it, but the package is for Mac only until it has been tested there.
 - That Logi Options+ sends every key combination the way Affinity expects, above all those with punctuation keys.
 - The studio colours. They are measured from compressed screenshots on Affinity's website, so they can be a shade off.
+- The Rotate Canvas dial. It needs macOS to accept scrolling sent by Logi Plugin Service.
 - How smooth dials feel on large documents.
 
 ## Build

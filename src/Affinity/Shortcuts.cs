@@ -42,6 +42,7 @@ namespace Loupedeck.DialcraftPlugin
               "buttons": [
               ],
               // For example: { "id": "zoom", "left": "Mod+-", "right": "Mod+=" }
+              // ScrollUp and ScrollDown scroll at the pointer, for example "Shift+Cmd+ScrollUp".
               "dials": [
               ]
             }
@@ -75,24 +76,7 @@ namespace Loupedeck.DialcraftPlugin
         /// <summary>Reads keys such as "V", "[" or "Mod+Shift+I". Mod is Command on macOS and Ctrl on Windows.</summary>
         public static (VirtualKeyCode Key, ModifierKey Modifiers) ParseKeys(String keys)
         {
-            var modifiers = ModifierKey.None;
-            var rest = keys?.Trim() ?? "";
-
-            // The key itself may be "+", so only split at a plus that has something after it.
-            for (var plus = rest.IndexOf('+'); plus > 0 && plus < rest.Length - 1; plus = rest.IndexOf('+'))
-            {
-                modifiers |= rest[..plus].Trim().ToLowerInvariant() switch
-                {
-                    "mod" => ModifierKey.ControlOrCommand,
-                    "ctrl" or "control" => ModifierKey.Control,
-                    "cmd" or "command" => ModifierKey.Command,
-                    "alt" or "option" => ModifierKey.AltOrOption,
-                    "shift" => ModifierKey.Shift,
-                    var other => throw new FormatException($"\"{other}\" in \"{keys}\" is not a modifier key."),
-                };
-                rest = rest[(plus + 1)..].Trim();
-            }
-
+            var (rest, modifiers) = SplitKeys(keys);
             var key = rest switch
             {
                 ";" => VirtualKeyCode.Oem1,
@@ -111,6 +95,36 @@ namespace Loupedeck.DialcraftPlugin
                 _ => throw new FormatException($"\"{rest}\" in \"{keys}\" is not a key this plugin knows."),
             };
             return (key, modifiers);
+        }
+
+        /// <summary>Reads "ScrollUp" and "ScrollDown", with modifiers. Direction is 1 for up and -1 for down.</summary>
+        public static Boolean TryParseScroll(String keys, out Int32 direction, out ModifierKey modifiers)
+        {
+            (var rest, modifiers) = SplitKeys(keys);
+            direction = rest.ToLowerInvariant() switch { "scrollup" => 1, "scrolldown" => -1, _ => 0 };
+            return direction != 0;
+        }
+
+        private static (String Key, ModifierKey Modifiers) SplitKeys(String keys)
+        {
+            var modifiers = ModifierKey.None;
+            var rest = keys?.Trim() ?? "";
+
+            // The key itself may be "+", so only split at a plus that has something after it.
+            for (var plus = rest.IndexOf('+'); plus > 0 && plus < rest.Length - 1; plus = rest.IndexOf('+'))
+            {
+                modifiers |= rest[..plus].Trim().ToLowerInvariant() switch
+                {
+                    "mod" => ModifierKey.ControlOrCommand,
+                    "ctrl" or "control" => ModifierKey.Control,
+                    "cmd" or "command" => ModifierKey.Command,
+                    "alt" or "option" => ModifierKey.AltOrOption,
+                    "shift" => ModifierKey.Shift,
+                    var other => throw new FormatException($"\"{other}\" in \"{keys}\" is not a modifier key."),
+                };
+                rest = rest[(plus + 1)..].Trim();
+            }
+            return (rest, modifiers);
         }
 
         private static void Merge<T>(List<T> items, Predicate<T> isSame, Func<T, T> merge)
@@ -135,7 +149,10 @@ namespace Loupedeck.DialcraftPlugin
 
             foreach (var k in keys)
             {
-                ParseKeys(k);
+                if (!TryParseScroll(k, out _, out _))
+                {
+                    ParseKeys(k);
+                }
             }
         }
     }
