@@ -6,17 +6,20 @@ namespace Loupedeck.DialcraftPlugin
     using System.Text.RegularExpressions;
 
     /// <summary>
-    /// The colours of the keys, as "#rrggbb". The defaults are measured from screenshots of Affinity's dark
-    /// interface: its grey, its light icons, and the colours of the Vector, Pixel and Layout studio tabs.
+    /// The background colours of the keys, as "#rrggbb". Vector, Pixel and Layout are the colours of those studios'
+    /// tabs in Affinity, measured from screenshots. General is Affinity's brand green.
     /// </summary>
     public sealed partial record KeyColours
     {
+        /// <summary>The colour of icons and names. The name's is set in package/metadata/DefaultIconTemplate.ict.</summary>
+        public const String Ink = "#242424";
+
         /// <summary>What a new user's colours.json says.</summary>
         public const String UserFileTemplate = """
             {
-              // The colours of the keys. Remove the // in front of a line to change that colour.
-              // "background": "#363636",
-              // "foreground": "#f0f0f0",
+              // The background colours of the keys. Remove the // in front of a line to change that colour.
+              // Icons and names are dark grey, so choose light colours.
+              // "general": "#a7f175",
               // "vector": "#02d1e8",
               // "pixel": "#e77ef5",
               // "layout": "#fd8a78"
@@ -29,7 +32,7 @@ namespace Loupedeck.DialcraftPlugin
             AllowTrailingCommas = true,
         };
 
-        // Which studio's colour the icons of a group have. Groups that belong to every studio are not listed.
+        // Groups that belong to one studio. The others have the general colour.
         private static readonly Dictionary<String, String> Studios = new()
         {
             ["Vector Tools"] = "vector",
@@ -42,25 +45,20 @@ namespace Loupedeck.DialcraftPlugin
             ["Auto Corrections"] = "pixel",
             ["Add Adjustment"] = "pixel",
             ["Add Live Filter"] = "pixel",
+            ["Adjustment Dials"] = "pixel",
+            ["Live Filter Dials"] = "pixel",
+            ["Painting Dials"] = "pixel",
+            ["Liquify Tools"] = "pixel",
+            ["Develop Tools"] = "pixel",
+            ["Panorama Tools"] = "pixel",
             ["Layout Tools"] = "layout",
             ["Pages"] = "layout",
             ["Text"] = "layout",
+            ["Text Dials"] = "layout",
+            ["Curves Dials"] = "vector",
         };
 
-        // Keys that look like Affinity's selected studio tab: dark on the studio's colour.
-        private static readonly Dictionary<String, String> Tabs = new()
-        {
-            ["vectorStudio"] = "vector",
-            [nameof(VectorToolsPage)] = "vector",
-            ["pixelStudio"] = "pixel",
-            [nameof(PixelToolsPage)] = "pixel",
-            ["layoutStudio"] = "layout",
-            [nameof(LayoutPage)] = "layout",
-        };
-
-        public String Background { get; init; } = "#363636";
-
-        public String Foreground { get; init; } = "#f0f0f0";
+        public String General { get; init; } = "#a7f175";
 
         public String Vector { get; init; } = "#02d1e8";
 
@@ -71,39 +69,35 @@ namespace Loupedeck.DialcraftPlugin
         public static KeyColours Parse(String json)
         {
             var colours = JsonSerializer.Deserialize<KeyColours>(json, Options) ?? new KeyColours();
-            foreach (var colour in new[] { colours.Background, colours.Foreground, colours.Vector, colours.Pixel, colours.Layout })
+            foreach (var colour in new[] { colours.General, colours.Vector, colours.Pixel, colours.Layout })
             {
                 if (colour == null || !HexColour().IsMatch(colour))
                 {
-                    throw new FormatException($"\"{colour}\" is not a colour. Write it like \"#363636\".");
+                    throw new FormatException($"\"{colour}\" is not a colour. Write it like \"#a7f175\".");
                 }
             }
 
             return colours;
         }
 
-        /// <param name="key">The id of the button, or the class name of a page.</param>
-        /// <param name="group">The group of the button, if it has one.</param>
-        public (String Background, String Icon, String Text) For(String key, String group)
+        /// <summary>The background of a button, from its id and group. Either may be null.</summary>
+        public String For(String id, String group) => id switch
         {
-            if (key != null && Tabs.TryGetValue(key, out var tab))
+            // The keys that switch studio have the colour of the studio they open.
+            "vectorStudio" => this.Vector,
+            "pixelStudio" or "developStudio" or "panoramaStudio" => this.Pixel,
+            "layoutStudio" => this.Layout,
+            _ => (group == null ? null : Studios.GetValueOrDefault(group)) switch
             {
-                return (this.Studio(tab), "#1a1a1a", "#1a1a1a");
-            }
-
-            var icon = group != null && Studios.TryGetValue(group, out var studio) ? this.Studio(studio) : this.Foreground;
-            return (this.Background, icon, this.Foreground);
-        }
+                "vector" => this.Vector,
+                "pixel" => this.Pixel,
+                "layout" => this.Layout,
+                _ => this.General,
+            },
+        };
 
         internal static BitmapColor ToBitmapColour(String hex) => new(
             Convert.ToInt32(hex[1..3], 16), Convert.ToInt32(hex[3..5], 16), Convert.ToInt32(hex[5..7], 16));
-
-        private String Studio(String name) => name switch
-        {
-            "vector" => this.Vector,
-            "pixel" => this.Pixel,
-            _ => this.Layout,
-        };
 
         [GeneratedRegex("^#[0-9a-fA-F]{6}$")]
         private static partial Regex HexColour();

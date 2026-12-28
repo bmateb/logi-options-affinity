@@ -34,10 +34,10 @@ namespace Loupedeck.DialcraftPlugin
             this.Keys().TryGetValue(actionParameter, out var key) ? key.Name : null;
 
         public override BitmapImage GetCommandImage(String actionParameter, PluginImageSize imageSize) =>
-            this.Keys().TryGetValue(actionParameter, out var key) ? KeyImages.Draw(this.Owner, key.Action, key.Id, key.Name, key.Group, imageSize) : null;
+            this.Keys().TryGetValue(actionParameter, out var key) ? KeyImages.Draw(this.Owner, key.Action, key.Id, key.Group) : null;
 
         public override BitmapImage GetButtonImage(PluginImageSize imageSize) =>
-            KeyImages.Draw(this.Owner, this.GetType(), null, this.DisplayName, null, imageSize);
+            KeyImages.Draw(this.Owner, this.GetType(), null, this._groups.FirstOrDefault());
 
         public override void RunCommand(String actionParameter)
         {
