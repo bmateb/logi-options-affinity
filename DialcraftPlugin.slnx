@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".vscode/launch.json" />
+    <File Path=".vscode/tasks.json" />
+  </Folder>
+  <Project Path="src/DialcraftPlugin.csproj" />
+  <Project Path="tests/DialcraftPlugin.Tests/DialcraftPlugin.Tests.csproj" />
+</Solution>

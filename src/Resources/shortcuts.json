@@ -1,0 +1,22 @@
+{
+  "buttons": [
+    { "id": "moveTool", "name": "Move Tool", "group": "Tools", "keys": "V" },
+    { "id": "nodeTool", "name": "Node Tool", "group": "Tools", "keys": "A" },
+    { "id": "penTool", "name": "Pen Tool", "group": "Tools", "keys": "P" },
+    { "id": "brushTool", "name": "Brush Tool", "group": "Tools", "keys": "B" },
+    { "id": "eraseTool", "name": "Erase Tool", "group": "Tools", "keys": "E" },
+    { "id": "cropTool", "name": "Crop Tool", "group": "Tools", "keys": "C" },
+    { "id": "textTool", "name": "Text Tool", "group": "Tools", "keys": "T" },
+    { "id": "viewTool", "name": "View Tool", "group": "Tools", "keys": "H" },
+    { "id": "zoomToFit", "name": "Zoom to Fit", "group": "View", "keys": "Mod+0" },
+    { "id": "zoomActual", "name": "Zoom to 100%", "group": "View", "keys": "Mod+1" },
+    { "id": "save", "name": "Save", "group": "File", "keys": "Mod+S" },
+    { "id": "swapColours", "name": "Swap Colours", "group": "Painting", "keys": "X" },
+    { "id": "deselect", "name": "Deselect", "group": "Selection", "keys": "Mod+D" },
+    { "id": "invertSelection", "name": "Invert Selection", "group": "Selection", "keys": "Mod+Shift+I" }
+  ],
+  "dials": [
+    { "id": "brushSize", "name": "Brush Size", "group": "Painting", "left": "[", "right": "]" },
+    { "id": "zoom", "name": "Zoom", "group": "View", "left": "Mod+-", "right": "Mod+=" }
+  ]
+}
