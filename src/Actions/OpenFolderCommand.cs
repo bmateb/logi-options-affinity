@@ -17,5 +17,8 @@ namespace Loupedeck.DialcraftPlugin
             var plugin = (DialcraftPlugin)this.Plugin;
             using var process = Process.Start(new ProcessStartInfo(Path.GetDirectoryName(plugin.ScriptsDirectory)) { UseShellExecute = true });
         }
+
+        protected override BitmapImage GetCommandImage(String actionParameter, PluginImageSize imageSize) =>
+            KeyImages.Draw((DialcraftPlugin)this.Plugin, this.GetType(), null, this.DisplayName, imageSize);
     }
 }

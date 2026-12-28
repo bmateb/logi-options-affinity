@@ -63,10 +63,39 @@ public class LogicTests
     [Fact]
     public void Default_shortcuts_are_valid()
     {
-        var shortcuts = Shortcuts.Parse(Shortcuts.DefaultJson());
-        Assert.NotEmpty(shortcuts.Buttons);
-        Assert.NotEmpty(shortcuts.Dials);
+        Assert.NotEmpty(Shortcuts.Defaults.Buttons);
+        Assert.NotEmpty(Shortcuts.Defaults.Dials);
+        Assert.Distinct(Shortcuts.Defaults.Buttons.Select(b => b.Id));
+        Assert.Distinct(Shortcuts.Defaults.Dials.Select(d => d.Id));
     }
+
+    [Fact]
+    public void A_new_users_shortcuts_file_changes_nothing()
+    {
+        var shortcuts = Shortcuts.Defaults.With(Shortcuts.UserFileTemplate);
+        Assert.Equal(Shortcuts.Defaults.Buttons, shortcuts.Buttons);
+        Assert.Equal(Shortcuts.Defaults.Dials, shortcuts.Dials);
+    }
+
+    [Fact]
+    public void The_users_shortcuts_change_and_add_to_the_defaults()
+    {
+        var shortcuts = Shortcuts.Defaults.With("""
+            { "buttons": [ { "id": "penTool", "keys": "Shift+P" }, { "id": "mine", "name": "Mine", "keys": "Mod+Alt+9" } ],
+              "dials": [ { "id": "zoom", "left": "Mod+[" } ] }
+            """);
+
+        Assert.Equal(new ShortcutButton("penTool", "Pen Tool", "Tools", "Shift+P"), shortcuts.Buttons.Single(b => b.Id == "penTool"));
+        Assert.Equal(new ShortcutButton("mine", "Mine", "My Shortcuts", "Mod+Alt+9"), shortcuts.Buttons.Last());
+        Assert.Equal(new ShortcutDial("zoom", "Zoom", "View", "Mod+[", "Mod+="), shortcuts.Dials.Single(d => d.Id == "zoom"));
+        Assert.Equal(Shortcuts.Defaults.Buttons.Count + 1, shortcuts.Buttons.Count);
+    }
+
+    [Theory]
+    [InlineData("""{ "buttons": [ { "id": "mine", "keys": "A" } ] }""")]
+    [InlineData("""{ "buttons": [ { "id": "mine", "name": "Mine" } ] }""")]
+    [InlineData("""{ "buttons": [ { "name": "Mine", "keys": "A" } ] }""")]
+    public void Rejects_incomplete_shortcuts(string json) => Assert.Throws<FormatException>(() => Shortcuts.Defaults.With(json));
 
     [Fact]
     public void Action_ids_are_unique()

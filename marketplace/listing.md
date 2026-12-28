@@ -10,7 +10,7 @@ Edit in Affinity with dials and buttons: adjustments, layers, transforms, tools 
 
 **Long description** (500 characters at most, no links)
 
-For photographers and designers who use Affinity on a Mac. Turn a dial to change exposure, contrast, layer opacity, rotation and more, and use buttons for tools, masks, alignment and combining shapes. You can change the keyboard shortcuts and add your own scripts as actions. Requires Affinity 3.3.3 or newer with Enable Affinity MCP turned on in its settings. Works only on your computer and collects no data. Independent plugin, not made or endorsed by Canva.
+For photographers and designers who use Affinity on a Mac. 327 buttons with icons, ready-made keypad pages and 39 dials for tools, adjustments, live filters, layers, blend modes, selections and text. Change the shortcuts and add your own scripts. Requires Affinity 3.3.3 or newer with Enable Affinity MCP turned on in its settings. Connects only to Affinity on your computer and collects no data. Independent plugin, not made or endorsed by Canva.
 
 **Platform:** macOS
 
@@ -26,10 +26,10 @@ It lets programs on your computer run scripts in Affinity. The plugin uses it to
 Yes. The Open My Files button opens a folder where you can edit the keyboard shortcuts and add JavaScript files. Each file becomes a button or dial that runs in Affinity when you use it. The plugin comes with no extra scripts and never downloads any. Only add scripts you trust.
 
 **Does it collect data?**
-No.
+No. Select Subject and Remove Background start Canva features inside Affinity, which need a paid Canva plan and an internet connection.
 
 **A tool button does the wrong thing.**
-Tools, brush size and zoom use Affinity's keyboard shortcuts. If you changed those in Affinity, change them in shortcuts.json too.
+Tool buttons press Affinity's keyboard shortcuts, and some keys mean different tools in different studios. Use the page for the studio you are in. If you changed shortcuts in Affinity, change them in shortcuts.json too.
 
 ## Before submitting
 

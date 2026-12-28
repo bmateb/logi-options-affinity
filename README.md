@@ -17,23 +17,40 @@ You need a Mac, Affinity 3.3.3 or newer, and Logi Options+ with Logi Plugin Serv
 
 ## Actions
 
+There are 327 buttons and 39 dials. 153 buttons and 29 dials run inside Affinity; the rest press Affinity's own Mac shortcuts, taken from its [help pages](https://www.affinity.studio/help/workspace-shortcuts-workspace/).
+
+### Keypad pages
+
+You do not have to place the buttons one by one. Assign a **Keypad Page** to a key and press it: the keypad fills with that page's buttons, with a back key at the start and more pages if they do not fit.
+
+| Page | Buttons |
+|---|---|
+| Tools, Pixel Tools, Vector Tools, Layout, Studios | Every tool that has a shortcut, painting commands, pages, and switching studios |
+| Liquify, Develop, Panorama | The tools of those studios |
+| File, Edit, View | Open, export, undo, clipboard, macros, zoom, guides, view modes |
+| Layers, Arrange | Group, lock, order, masks, merge, align, flip, rotate |
+| Shapes and Curves | Combine shapes, join, break and smooth curves, stroke position |
+| Adjustments, Live Filters | Add any of the 19 adjustments or 30 live filters as a layer |
+| Blend Modes | 23 blend modes |
+| Photo | Automatic corrections, select subject, remove background, reduce noise |
+| Selection, Text | Pixel selections, text style, alignment and special characters |
+| My Buttons | Your own shortcuts and scripts |
+
+A tool key does what it does in the studio you are in: `C` is Crop in the Pixel Studio and Corner in the Vector Studio. Use the page that matches the studio.
+
+### Dials
+
 | Dials | |
 |---|---|
 | Layer | Opacity, blend mode, select layer, stroke width |
 | Transform | Move, rotate, scale |
 | Adjustment | Exposure, brightness, contrast, shadows, highlights, temperature, tint, vibrance, saturation, hue, levels |
-| Other | Undo / redo, brush size, zoom |
+| Live filter | Gaussian blur, clarity, sharpen, vignette, noise |
+| Brush | Size, hardness, rotation, choose brush |
+| Text | Font size, tracking, leading, baseline |
+| Other | Undo / redo, zoom, page, grow / shrink selection, select node |
 
-| Buttons | |
-|---|---|
-| Edit | Undo, redo, add snapshot, save |
-| Layer | Duplicate, group, ungroup, show / hide, lock, reorder, masks, merge |
-| Transform, Align | Flip, rotate 90°, align six ways |
-| Geometry | Add, subtract, intersect, xor, divide, convert to curves |
-| Auto corrections | Levels, contrast, colours, white balance (these change the pixels) |
-| Tools, View | Move, node, pen, brush, erase, crop, text, view, zoom to fit, 100%, swap colours, deselect, invert selection |
-
-Pressing a layer or adjustment dial resets its value. Adjustment dials edit the matching adjustment on the selected layer, and add one if there is none.
+Pressing a layer, adjustment or live filter dial resets its value. Adjustment and filter dials edit the matching layer on the selected layer, and add one if there is none.
 
 ### A layout to start from
 
@@ -47,11 +64,14 @@ Pressing a layer or adjustment dial resets its value. Adjustment dials edit the 
 
 Assign **Open My Files** to a button and press it to open your folder.
 
-**Shortcuts.** Edit `shortcuts.json` if you changed Affinity's shortcuts, or to add more buttons and dials. `Mod` is the Command key.
+**Shortcuts.** If you changed a shortcut in Affinity, or want a button for something that has none, give it a shortcut in Affinity and add it to `shortcuts.json`. List only your changes: an entry with the `id` of an existing button changes that button, and a new `id` adds one. The built-in ones are in [shortcuts.json](src/Resources/shortcuts.json). `Mod` is the Command key.
 
 ```json
-{ "id": "gradientTool", "name": "Gradient Tool", "group": "Tools", "keys": "G" }
+{ "id": "penTool", "keys": "Shift+P" }
+{ "id": "myExport", "name": "My Export", "keys": "Mod+Alt+9" }
 ```
+
+**Icons.** Put an SVG or PNG in `icons`, named after the button's `id`, such as `penTool.svg` or `Name.js.svg` for a script. It replaces the icon on the key.
 
 **Scripts.** Put JavaScript files in `scripts`. `Name.js` becomes a button and `Name.dial.js` a dial, where `ticks` says how far it was turned. This one, `Stroke 5.dial.js`, changes the stroke width five units at a time:
 
@@ -75,12 +95,16 @@ New files and changes to `shortcuts.json` show up after **Options+ settings > Re
 - The value beside a dial is the last one it set. It does not follow changes made with the mouse until you turn the dial again.
 - Each step of a dial is an entry in Affinity's history. Fast turns are merged into fewer steps.
 - Affinity's scripting cannot switch tools or studios, paint, or read the brush size.
+- Commands that have neither a scripting function nor a default shortcut are missing, such as the Retouching and Typography studios. Give them a shortcut in Affinity to add them.
+- Select Subject and Remove Background are Canva features that need a paid Canva plan and a connection.
+- The punctuation keys assume a US keyboard layout. On another layout, some shortcuts such as brush size may need changing in `shortcuts.json`.
 
 ## Not confirmed yet
 
 - The app ID of the Mac App Store version. If the profile does not come up on its own, run `osascript -e 'id of app "Affinity"'` and compare it with `src/DialcraftApplication.cs`.
 - Windows. The code is written for it, but the package is for Mac only until it has been tested there.
-- The default keys in `shortcuts.json` against Affinity 3.
+- That Logi Options+ sends every key combination the way Affinity expects, above all those with punctuation keys.
+- How the keypad pages behave on a real keypad.
 - How smooth dials feel on large documents.
 
 ## Build
@@ -105,10 +129,10 @@ dotnet test tests/DialcraftPlugin.Tests
 node --test tests/affinity.test.mjs
 ```
 
-Scripted actions live in `src/Resources/affinity.js` and are listed in `src/Affinity/Catalog.cs`; add to both.
+Scripted actions live in `src/Resources/affinity.js` and are listed in `src/Affinity/Catalog.cs`; add to both. Icons are chosen in `tools/icons.json` and written by `tools/icons.mjs`.
 
 Texts for the Logi Marketplace listing are in [marketplace](marketplace/listing.md).
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE). Icons are from [Tabler Icons](https://tabler.io/icons), also MIT ([licence](src/package/licenses/tabler-icons.txt)). They are not Affinity's own artwork.
 
 Dialcraft is an independent project. It is not made or endorsed by Canva or Logitech. Affinity is a trademark of its owner.

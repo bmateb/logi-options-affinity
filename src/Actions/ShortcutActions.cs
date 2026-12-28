@@ -12,7 +12,7 @@ namespace Loupedeck.DialcraftPlugin
             plugin.EnsureUserFiles();
             foreach (var button in plugin.Shortcuts.Buttons)
             {
-                this.AddParameter(button.Id, button.Name, button.Group ?? "Shortcuts");
+                this.AddParameter(button.Id, button.Name, button.Group);
             }
 
             return true;
@@ -26,6 +26,11 @@ namespace Loupedeck.DialcraftPlugin
                 plugin.SendKeys(button.Keys);
             }
         }
+
+        protected override BitmapImage GetCommandImage(String actionParameter, PluginImageSize imageSize) =>
+            this.TryGetParameter(actionParameter, out var parameter)
+                ? KeyImages.Draw((DialcraftPlugin)this.Plugin, this.GetType(), actionParameter, parameter.DisplayName, imageSize)
+                : null;
     }
 
     /// <summary>Dials from the user's shortcuts.json: one key press per tick.</summary>
@@ -42,7 +47,7 @@ namespace Loupedeck.DialcraftPlugin
             plugin.EnsureUserFiles();
             foreach (var dial in plugin.Shortcuts.Dials)
             {
-                this.AddParameter(dial.Id, dial.Name, (dial.Group ?? "Shortcut") + " Dials");
+                this.AddParameter(dial.Id, dial.Name, dial.Group + " Dials");
             }
 
             return true;
