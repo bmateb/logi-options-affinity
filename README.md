@@ -101,7 +101,7 @@ New files and changes to `shortcuts.json` and `colours.json` show up after **Opt
 
 ## Not confirmed yet
 
-- The scripted buttons and dials in the real app. Undo and Redo work. The dials did not up to 1.0.1; 1.0.2 names the MX Creative Console as a supported device, which may be the cause.
+- Most scripted buttons and dials in the real app. Undo, Redo and the Layer Opacity dial have been used there; the others are checked against the scripting reference and a simulated Affinity.
 - The app ID of the Mac App Store version. If the profile does not come up on its own, run `osascript -e 'id of app "Affinity"'` and compare it with `src/DialcraftApplication.cs`.
 - Windows. The code is written for it, but the package is for Mac only until it has been tested there.
 - That Logi Options+ sends every key combination the way Affinity expects, above all those with punctuation keys.
