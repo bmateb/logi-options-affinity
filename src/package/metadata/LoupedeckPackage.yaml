@@ -18,7 +18,7 @@ description: Control Affinity by Canva with dials and buttons - adjustments, lay
 pluginFileName: DialcraftPlugin.dll
 
 # Plugin version.
-version: 1.0.1
+version: 1.0.2
 
 # Author of the plugin. The author can be a company or an individual developer.
 author: bmateb
@@ -43,6 +43,9 @@ pluginFolderMac: bin
 supportedDevices:
     # LoupedeckCtFamily covers the following devices: Loupedeck CT, Live and Live S.
     - LoupedeckCtFamily
+
+    # The MX Creative Console: keypad and dialpad.
+    - LoupedeckExtendedFamily
 
     # LoupedeckPlusFamily covers Loupedeck+ device. Uncomment the following line to support Loupedeck+.
     #- LoupedeckPlusFamily

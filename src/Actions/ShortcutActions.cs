@@ -58,6 +58,7 @@ namespace Loupedeck.DialcraftPlugin
             var plugin = (DialcraftPlugin)this.Plugin;
             if (plugin.Shortcuts.Dials.FirstOrDefault(d => d.Id == actionParameter) is { } dial)
             {
+                PluginLog.Info($"Dial {dial.Id} turned by {diff}");
                 for (var i = 0; i < Math.Abs(diff); i++)
                 {
                     plugin.SendKeys(diff < 0 ? dial.Left : dial.Right);

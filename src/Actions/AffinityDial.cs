@@ -14,7 +14,11 @@ namespace Loupedeck.DialcraftPlugin
         public AffinityDial()
             : base(hasReset: true)
         {
-            this._ticks = new TickAccumulator((dial, ticks) => this.RunAsync(dial, ScriptLibrary.Turn(dial, ticks)));
+            this._ticks = new TickAccumulator((dial, ticks) =>
+            {
+                PluginLog.Info($"Dial {dial} turned by {ticks}");
+                return this.RunAsync(dial, ScriptLibrary.Turn(dial, ticks));
+            });
             foreach (var action in Catalog.Dials)
             {
                 this.AddParameter(action.Id, action.Name, action.Group);
@@ -42,7 +46,9 @@ namespace Loupedeck.DialcraftPlugin
         private Task RunAsync(String dial, String script) =>
             ((DialcraftPlugin)this.Plugin).TryRunAsync(script, output =>
             {
-                if (ScriptLibrary.ReadAnswer(output) is { } value)
+                var answer = ScriptLibrary.ReadAnswer(output);
+                PluginLog.Info($"Dial {dial} is now {answer ?? "changed"}");
+                if (answer is { } value)
                 {
                     this._values[dial] = value;
                     this.AdjustmentValueChanged(dial);
