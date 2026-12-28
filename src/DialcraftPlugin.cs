@@ -22,6 +22,9 @@ namespace Loupedeck.DialcraftPlugin
         /// <summary>The user's shortcuts. Set before any action loads.</summary>
         public Shortcuts Shortcuts { get; private set; }
 
+        /// <summary>The colours of the keys.</summary>
+        public KeyColours Colours { get; private set; } = new();
+
         /// <summary>Folder with the user's own scripts.</summary>
         public String ScriptsDirectory { get; private set; }
 
@@ -65,6 +68,22 @@ namespace Loupedeck.DialcraftPlugin
                 PluginLog.Error(ex, $"Could not read {file}");
                 this.OnPluginStatusChanged(Loupedeck.PluginStatus.Warning, $"Using the default shortcuts. There is a mistake in {file}: {ex.Message}");
                 this.Shortcuts = Shortcuts.Defaults;
+            }
+
+            var coloursFile = Path.Combine(folder, "colours.json");
+            try
+            {
+                if (!File.Exists(coloursFile))
+                {
+                    File.WriteAllText(coloursFile, KeyColours.UserFileTemplate);
+                }
+
+                this.Colours = KeyColours.Parse(File.ReadAllText(coloursFile));
+            }
+            catch (Exception ex)
+            {
+                PluginLog.Error(ex, $"Could not read {coloursFile}");
+                this.OnPluginStatusChanged(Loupedeck.PluginStatus.Warning, $"Using the default colours. There is a mistake in {coloursFile}: {ex.Message}");
             }
 
             PluginLog.Info($"User files are in {folder}");

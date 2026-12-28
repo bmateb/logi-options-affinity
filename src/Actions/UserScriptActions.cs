@@ -22,7 +22,7 @@ namespace Loupedeck.DialcraftPlugin
 
         protected override BitmapImage GetCommandImage(String actionParameter, PluginImageSize imageSize) =>
             this.TryGetParameter(actionParameter, out var parameter)
-                ? KeyImages.Draw((DialcraftPlugin)this.Plugin, this.GetType(), actionParameter, parameter.DisplayName, imageSize)
+                ? KeyImages.Draw((DialcraftPlugin)this.Plugin, this.GetType(), actionParameter, parameter.DisplayName, parameter.GroupName, imageSize)
                 : null;
     }
 

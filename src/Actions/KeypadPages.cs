@@ -20,7 +20,7 @@ namespace Loupedeck.DialcraftPlugin
             this._groups = groups;
         }
 
-        internal sealed record Key(String Id, String Name, Type Action, Action Run);
+        internal sealed record Key(String Id, String Name, String Group, Type Action, Action Run);
 
         internal IReadOnlyList<String> Groups => this._groups;
 
@@ -34,10 +34,10 @@ namespace Loupedeck.DialcraftPlugin
             this.Keys().TryGetValue(actionParameter, out var key) ? key.Name : null;
 
         public override BitmapImage GetCommandImage(String actionParameter, PluginImageSize imageSize) =>
-            this.Keys().TryGetValue(actionParameter, out var key) ? KeyImages.Draw(this.Owner, key.Action, key.Id, key.Name, imageSize) : null;
+            this.Keys().TryGetValue(actionParameter, out var key) ? KeyImages.Draw(this.Owner, key.Action, key.Id, key.Name, key.Group, imageSize) : null;
 
         public override BitmapImage GetButtonImage(PluginImageSize imageSize) =>
-            KeyImages.Draw(this.Owner, this.GetType(), null, this.DisplayName, imageSize);
+            KeyImages.Draw(this.Owner, this.GetType(), null, this.DisplayName, null, imageSize);
 
         public override void RunCommand(String actionParameter)
         {
@@ -51,12 +51,12 @@ namespace Loupedeck.DialcraftPlugin
         {
             var scripted = Catalog.Commands
                 .Where(action => this._groups.Contains(action.Group))
-                .Select(action => (action.Group, Key: new Key(action.Id, action.Name, typeof(AffinityCommand), () => plugin.RunCatalogCommand(action.Id))));
+                .Select(action => new Key(action.Id, action.Name, action.Group, typeof(AffinityCommand), () => plugin.RunCatalogCommand(action.Id)));
             var shortcuts = plugin.Shortcuts.Buttons
                 .Where(button => this._groups.Contains(button.Group))
-                .Select(button => (button.Group, Key: new Key(button.Id, button.Name, typeof(ShortcutCommand), () => plugin.SendKeys(button.Keys))));
+                .Select(button => new Key(button.Id, button.Name, button.Group, typeof(ShortcutCommand), () => plugin.SendKeys(button.Keys)));
 
-            return scripted.Concat(shortcuts).OrderBy(item => Array.IndexOf(this._groups, item.Group)).Select(item => item.Key);
+            return scripted.Concat(shortcuts).OrderBy(key => Array.IndexOf(this._groups, key.Group));
         }
 
         private IReadOnlyDictionary<String, Key> Keys()
@@ -117,10 +117,10 @@ namespace Loupedeck.DialcraftPlugin
         internal override IEnumerable<Key> GetKeys(DialcraftPlugin plugin)
         {
             var scripts = UserScripts.List(plugin, dials: false)
-                .Select(file => new Key(file, UserScripts.DisplayName(file), typeof(UserScriptCommand), () => _ = UserScripts.RunAsync(plugin, file, 0)));
+                .Select(file => new Key(file, UserScripts.DisplayName(file), null, typeof(UserScriptCommand), () => _ = UserScripts.RunAsync(plugin, file, 0)));
             var shortcuts = plugin.Shortcuts.Buttons
                 .Where(button => !Shortcuts.Defaults.Buttons.Any(d => d.Id == button.Id))
-                .Select(button => new Key(button.Id, button.Name, typeof(ShortcutCommand), () => plugin.SendKeys(button.Keys)));
+                .Select(button => new Key(button.Id, button.Name, button.Group, typeof(ShortcutCommand), () => plugin.SendKeys(button.Keys)));
             return scripts.Concat(shortcuts);
         }
     }

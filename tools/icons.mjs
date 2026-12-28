@@ -16,7 +16,7 @@ function write(action, icon) {
     .filter(shape => !shape.includes('stroke="none" d="M0 0h24v24H0z"'))
     .join('')
     .replaceAll('currentColor', '#000');
-  // Logitech wants single-colour black symbols. The plugin turns them white to draw keys.
+  // Logitech wants single-colour black symbols. The plugin recolours them to draw keys.
   writeFileSync(new URL(`Loupedeck.DialcraftPlugin.${action}.svg`, target),
     '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="#000" ' +
     `stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${shapes}</svg>\n`);

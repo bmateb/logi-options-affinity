@@ -10,8 +10,13 @@ namespace Loupedeck.DialcraftPlugin
     internal static class KeyImages
     {
         /// <summary>Returns null if there is no icon, so that Logi Plugin Service writes the name on the key instead.</summary>
-        public static BitmapImage Draw(DialcraftPlugin plugin, Type action, String id, String name, PluginImageSize size) =>
-            (UserIcon(plugin, id) ?? OwnIcon(action, id) ?? OwnIcon(action, null)) is { } icon ? Draw(icon, name, size) : null;
+        public static BitmapImage Draw(DialcraftPlugin plugin, Type action, String id, String name, String group, PluginImageSize size)
+        {
+            plugin.EnsureUserFiles();
+            var colours = plugin.Colours.For(id ?? action.Name, group);
+            var icon = UserIcon(plugin, id) ?? OwnIcon(action, id) ?? OwnIcon(action, null);
+            return icon == null ? null : Draw(icon, name, colours, size);
+        }
 
         internal static BitmapImage OwnIcon(Type action, String id)
         {
@@ -22,24 +27,29 @@ namespace Loupedeck.DialcraftPlugin
             }
 
             using var reader = new StreamReader(stream);
-            return BitmapImage.FromSvg(reader.ReadToEnd().Replace("#000", "#fff", StringComparison.Ordinal));
+            return BitmapImage.FromSvg(reader.ReadToEnd());
         }
 
-        internal static BitmapImage Draw(BitmapImage icon, String name, PluginImageSize size)
+        internal static BitmapImage Draw(BitmapImage icon, String name, (String Background, String Icon, String Text) colours, PluginImageSize size)
         {
             using var builder = new BitmapBuilder(size);
-            builder.Clear(BitmapColor.Black);
+            builder.Clear(KeyColours.ToBitmapColour(colours.Background));
             Int32 Part(Double share) => (Int32)Math.Round(builder.Width * share);
 
             // The smallest keys have no room for a name.
-            if (size == PluginImageSize.Width60)
+            var hasName = size != PluginImageSize.Width60;
+            var width = Part(hasName ? 0.42 : 0.6);
+
+            // Drawn directly, a single-colour SVG would always come out white.
+            var image = icon.IsVectorImage ? icon.VectorToBitmap(width, width, KeyColours.ToBitmapColour(colours.Icon)) : icon;
+            if (!hasName)
             {
-                builder.DrawImage(icon, Part(0.2), Part(0.2), Part(0.6), Part(0.6));
+                builder.DrawImage(image, Part(0.2), Part(0.2), width, width);
             }
             else
             {
-                builder.DrawImage(icon, Part(0.29), Part(0.1), Part(0.42), Part(0.42));
-                builder.DrawText(name, Part(0.03), Part(0.58), Part(0.94), Part(0.38));
+                builder.DrawImage(image, Part(0.29), Part(0.1), width, width);
+                builder.DrawText(name, Part(0.03), Part(0.58), Part(0.94), Part(0.38), KeyColours.ToBitmapColour(colours.Text));
             }
 
             return builder.ToImage();

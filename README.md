@@ -73,6 +73,8 @@ Assign **Open My Files** to a button and press it to open your folder.
 
 **Icons.** Put an SVG or PNG in `icons`, named after the button's `id`, such as `penTool.svg` or `Name.js.svg` for a script. It replaces the icon on the key.
 
+**Colours.** Keys look like Affinity's dark interface: light icons on its grey, with cyan, purple and coral for things that belong to the Vector, Pixel and Layout studios. If you use another grey or the light theme in Affinity, change them in `colours.json`.
+
 **Scripts.** Put JavaScript files in `scripts`. `Name.js` becomes a button and `Name.dial.js` a dial, where `ticks` says how far it was turned. This one, `Stroke 5.dial.js`, changes the stroke width five units at a time:
 
 ```js
@@ -88,7 +90,7 @@ doc.setLineWeight(Math.max(0, LineStyleApi.getWeight(style) + ticks * 5), doc.se
 
 Affinity's scripting reference is at [sdk.affinity.studio](https://sdk.affinity.studio/latest/js/). Scripts can edit your documents, so only add ones you trust.
 
-New files and changes to `shortcuts.json` show up after **Options+ settings > Restart Logi Plugin Service**. Edits to an existing script apply straight away.
+New files and changes to `shortcuts.json` and `colours.json` show up after **Options+ settings > Restart Logi Plugin Service**. Edits to an existing script apply straight away.
 
 ## Limits
 
@@ -104,6 +106,7 @@ New files and changes to `shortcuts.json` show up after **Options+ settings > Re
 - The app ID of the Mac App Store version. If the profile does not come up on its own, run `osascript -e 'id of app "Affinity"'` and compare it with `src/DialcraftApplication.cs`.
 - Windows. The code is written for it, but the package is for Mac only until it has been tested there.
 - That Logi Options+ sends every key combination the way Affinity expects, above all those with punctuation keys.
+- The default key colours. They are measured from compressed screenshots on Affinity's website, so they can be a shade off.
 - How the keypad pages behave on a real keypad.
 - How smooth dials feel on large documents.
 

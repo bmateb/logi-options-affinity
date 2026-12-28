@@ -26,10 +26,14 @@ public class KeypadTests
     [InlineData(PluginImageSize.Width116, 116)]
     [InlineData(PluginImageSize.Width90, 80)]
     [InlineData(PluginImageSize.Width60, 50)]
-    public void Keys_are_drawn_at_the_size_of_the_device(PluginImageSize size, int width)
+    public void Keys_are_drawn_in_the_right_size_and_colours(PluginImageSize size, int width)
     {
-        using var key = KeyImages.Draw(KeyImages.OwnIcon(typeof(AffinityCommand), "undo"), "Undo", size);
+        using var key = KeyImages.Draw(KeyImages.OwnIcon(typeof(AffinityCommand), "undo"), "Undo", ("#363636", "#02d1e8", "#ffffff"), size);
         Assert.Equal((width, width), (key.Width, key.Height));
+
+        using var pixels = SkiaSharp.SKBitmap.Decode(key.ToArray());
+        Assert.Equal(SkiaSharp.SKColor.Parse("#363636"), pixels.GetPixel(1, 1));
+        Assert.Contains(SkiaSharp.SKColor.Parse("#02d1e8"), pixels.Pixels);
     }
 
     [Fact]
@@ -39,4 +43,21 @@ public class KeypadTests
         Assert.Distinct(groups);
         Assert.Equal(Buttons.Select(b => b.Group).Distinct().Order(), groups.Order());
     }
+
+    [Fact]
+    public void Keys_use_the_colours_of_their_studio()
+    {
+        var colours = KeyColours.Parse("""{ "background": "#101010", "pixel": "#abcdef" }""");
+        Assert.Equal(("#101010", "#abcdef", "#f0f0f0"), colours.For("brushTool", "Pixel Tools"));
+        Assert.Equal(("#101010", "#f0f0f0", "#f0f0f0"), colours.For("moveTool", "Tools"));
+        Assert.Equal("#abcdef", colours.For("pixelStudio", "Studios").Background);
+    }
+
+    [Fact]
+    public void A_new_users_colours_file_changes_nothing() => Assert.Equal(new KeyColours(), KeyColours.Parse(KeyColours.UserFileTemplate));
+
+    [Theory]
+    [InlineData("""{ "background": "grey" }""")]
+    [InlineData("""{ "background": null }""")]
+    public void Rejects_unknown_colours(string json) => Assert.Throws<FormatException>(() => KeyColours.Parse(json));
 }
