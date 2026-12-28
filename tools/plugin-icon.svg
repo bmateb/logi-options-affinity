@@ -1,0 +1,12 @@
+<!-- Dialcraft's own icon: a dial with a ring in the key colours. Rendered to src/package/metadata/Icon256x256.png. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
+  <rect x="32" y="32" width="192" height="192" rx="44" fill="#a7f175"/>
+  <circle cx="128" cy="128" r="76" fill="#242424"/>
+  <g stroke-width="15" stroke-linecap="round">
+    <path stroke="#02d1e8" d="M89.1 166.9A55 55 0 0 1 80.4 100.5"/>
+    <path stroke="#e77ef5" d="M96.5 82.9A55 55 0 0 1 159.5 82.9"/>
+    <path stroke="#fd8a78" d="M175.6 100.5A55 55 0 0 1 166.9 166.9"/>
+  </g>
+  <circle cx="128" cy="128" r="31" fill="#f4f4f4"/>
+  <path stroke="#242424" stroke-width="9" stroke-linecap="round" d="M129 127L143 113"/>
+</svg>

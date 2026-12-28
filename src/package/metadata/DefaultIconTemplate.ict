@@ -1,0 +1,37 @@
+{
+  "backgroundColor": 4289196405,
+  "items": [
+    {
+      "$type": "Loupedeck.Service.ActionIconImageItem, LoupedeckShared",
+      "image": "",
+      "imageFileName": null,
+      "imageColor": 4280558628,
+      "imageRotation": "None",
+      "isVisible": true,
+      "itemType": "Image",
+      "area": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100,
+        "isFullScreen": true
+      }
+    },
+    {
+      "$type": "Loupedeck.Service.ActionIconTextItem, LoupedeckShared",
+      "text": "",
+      "textColor": 4280558628,
+      "fontSize": 6,
+      "fontName": "BrownLogitechPan-Medium",
+      "isVisible": true,
+      "itemType": "Text",
+      "area": {
+        "x": 0,
+        "y": 60,
+        "width": 100,
+        "height": 37,
+        "isFullScreen": false
+      }
+    }
+  ]
+}

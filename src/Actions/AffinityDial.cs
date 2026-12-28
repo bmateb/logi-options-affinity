@@ -34,6 +34,11 @@ namespace Loupedeck.DialcraftPlugin
         protected override String GetAdjustmentValue(String actionParameter) =>
             actionParameter != null && this._values.TryGetValue(actionParameter, out var value) ? value : null;
 
+        protected override BitmapImage GetAdjustmentImage(String actionParameter, PluginImageSize imageSize) =>
+            this.TryGetParameter(actionParameter, out var parameter)
+                ? KeyImages.Draw((DialcraftPlugin)this.Plugin, this.GetType(), actionParameter, parameter.GroupName)
+                : null;
+
         private Task RunAsync(String dial, String script) =>
             ((DialcraftPlugin)this.Plugin).TryRunAsync(script, output =>
             {

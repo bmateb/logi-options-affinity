@@ -22,7 +22,7 @@ namespace Loupedeck.DialcraftPlugin
 
         protected override BitmapImage GetCommandImage(String actionParameter, PluginImageSize imageSize) =>
             this.TryGetParameter(actionParameter, out var parameter)
-                ? KeyImages.Draw((DialcraftPlugin)this.Plugin, this.GetType(), actionParameter, parameter.DisplayName, parameter.GroupName, imageSize)
+                ? KeyImages.Draw((DialcraftPlugin)this.Plugin, this.GetType(), actionParameter, parameter.GroupName)
                 : null;
     }
 
@@ -46,6 +46,11 @@ namespace Loupedeck.DialcraftPlugin
         }
 
         protected override void ApplyAdjustment(String actionParameter, Int32 diff) => _ = this._ticks.Add(actionParameter, diff);
+
+        protected override BitmapImage GetAdjustmentImage(String actionParameter, PluginImageSize imageSize) =>
+            this.TryGetParameter(actionParameter, out var parameter)
+                ? KeyImages.Draw((DialcraftPlugin)this.Plugin, this.GetType(), actionParameter, parameter.GroupName)
+                : null;
     }
 
     internal static class UserScripts
