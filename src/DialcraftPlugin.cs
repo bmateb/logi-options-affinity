@@ -110,11 +110,43 @@ namespace Loupedeck.DialcraftPlugin
 
         internal void RunCatalogCommand(String id) => _ = this.TryRunAsync(ScriptLibrary.Command(id), output => ScriptLibrary.ReadAnswer(output));
 
-        internal void Scroll(Int32 steps, ModifierKey modifiers)
+        /// <summary>Does what an entry of shortcuts.json says: presses keys, scrolls or chooses a menu item.</summary>
+        internal void Press(String keys)
+        {
+            if (Shortcuts.IsKeys(keys))
+            {
+                this.SendKeys(keys);
+            }
+            else
+            {
+                _ = Task.Run(() => this.Gesture(keys, 1));
+            }
+        }
+
+        /// <summary>Scrolls or chooses a menu item. Takes a moment, so do not call it on the plugin's own thread.</summary>
+        internal void Gesture(String keys, Int32 times)
         {
             try
             {
-                MacScroll.Send(steps, modifiers);
+                if (Shortcuts.IsKeys(keys))
+                {
+                    for (var i = 0; i < times; i++)
+                    {
+                        this.SendKeys(keys);
+                    }
+                }
+                else if (Shortcuts.TryParseScroll(keys, out var direction, out var scrollModifiers))
+                {
+                    MacInput.Scroll(direction * times, scrollModifiers);
+                }
+
+                // Once, however fast the dial turned: menu commands such as zooming take big steps.
+                else if (Shortcuts.TryParseMenu(keys, out var character, out var menuModifiers) && !MacMenu.Choose(character, menuModifiers))
+                {
+                    throw new AffinityException($"Affinity has no menu item with the shortcut in \"{keys}\". Change it in shortcuts.json.");
+                }
+
+                this.OnPluginStatusChanged(Loupedeck.PluginStatus.Normal, null);
             }
             catch (Exception ex)
             {

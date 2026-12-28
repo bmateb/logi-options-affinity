@@ -54,7 +54,7 @@ namespace Loupedeck.DialcraftPlugin
                 .Select(action => new Key(action.Id, action.Name, action.Group, typeof(AffinityCommand), () => plugin.RunCatalogCommand(action.Id)));
             var shortcuts = plugin.Shortcuts.Buttons
                 .Where(button => this._groups.Contains(button.Group))
-                .Select(button => new Key(button.Id, button.Name, button.Group, typeof(ShortcutCommand), () => plugin.SendKeys(button.Keys)));
+                .Select(button => new Key(button.Id, button.Name, button.Group, typeof(ShortcutCommand), () => plugin.Press(button.Keys)));
 
             return scripted.Concat(shortcuts).OrderBy(key => Array.IndexOf(this._groups, key.Group));
         }
@@ -120,7 +120,7 @@ namespace Loupedeck.DialcraftPlugin
                 .Select(file => new Key(file, UserScripts.DisplayName(file), null, typeof(UserScriptCommand), () => _ = UserScripts.RunAsync(plugin, file, 0)));
             var shortcuts = plugin.Shortcuts.Buttons
                 .Where(button => !Shortcuts.Defaults.Buttons.Any(d => d.Id == button.Id))
-                .Select(button => new Key(button.Id, button.Name, button.Group, typeof(ShortcutCommand), () => plugin.SendKeys(button.Keys)));
+                .Select(button => new Key(button.Id, button.Name, button.Group, typeof(ShortcutCommand), () => plugin.Press(button.Keys)));
             return scripts.Concat(shortcuts);
         }
     }

@@ -65,7 +65,7 @@ Pressing a layer, adjustment or live filter dial resets its value. Adjustment an
 
 Assign **Open My Files** to a button and press it to open your folder.
 
-**Shortcuts.** If you changed a shortcut in Affinity, or want a button for something that has none, give it a shortcut in Affinity and add it to `shortcuts.json`. List only your changes: an entry with the `id` of an existing button changes that button, and a new `id` adds one. The built-in ones are in [shortcuts.json](src/Resources/shortcuts.json). `Mod` is the Command key. `ScrollUp` and `ScrollDown` scroll at the pointer with the modifiers held, such as `Shift+Cmd+ScrollUp`.
+**Shortcuts.** If you changed a shortcut in Affinity, or want a button for something that has none, give it a shortcut in Affinity and add it to `shortcuts.json`. List only your changes: an entry with the `id` of an existing button changes that button, and a new `id` adds one. The built-in ones are in [shortcuts.json](src/Resources/shortcuts.json). `Mod` is the Command key. `ScrollUp` and `ScrollDown` scroll at the pointer with the modifiers held, such as `Shift+Cmd+ScrollUp`. `Menu:Mod++` chooses the item that shows `⌘+` in Affinity's menus, on any keyboard layout.
 
 ```json
 { "id": "penTool", "keys": "Shift+P" }
@@ -109,7 +109,7 @@ New files and changes to `shortcuts.json` and `colours.json` show up after **Opt
 - Windows. The code is written for it, but the package is for Mac only until it has been tested there.
 - That Logi Options+ sends every key combination the way Affinity expects, above all those with punctuation keys.
 - The studio colours. They are measured from compressed screenshots on Affinity's website, so they can be a shade off.
-- The Rotate Canvas dial. It needs macOS to accept scrolling sent by Logi Plugin Service.
+- The Rotate Canvas and Zoom dials. They need Logi Plugin Service to be allowed under **System Settings > Privacy & Security > Accessibility**.
 - How smooth dials feel on large documents.
 
 ## Build

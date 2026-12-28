@@ -97,12 +97,25 @@ namespace Loupedeck.DialcraftPlugin
             return (key, modifiers);
         }
 
+        /// <summary>Whether this is a key to press, not scrolling or a menu item.</summary>
+        public static Boolean IsKeys(String keys) => !TryParseMenu(keys, out _, out _) && !TryParseScroll(keys, out _, out _);
+
         /// <summary>Reads "ScrollUp" and "ScrollDown", with modifiers. Direction is 1 for up and -1 for down.</summary>
         public static Boolean TryParseScroll(String keys, out Int32 direction, out ModifierKey modifiers)
         {
             (var rest, modifiers) = SplitKeys(keys);
             direction = rest.ToLowerInvariant() switch { "scrollup" => 1, "scrolldown" => -1, _ => 0 };
             return direction != 0;
+        }
+
+        /// <summary>Reads "Menu:Mod++": the item that shows this shortcut in Affinity's menus.</summary>
+        public static Boolean TryParseMenu(String keys, out String character, out ModifierKey modifiers)
+        {
+            const String Prefix = "Menu:";
+            var isMenu = keys?.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) == true;
+            (character, modifiers) = isMenu ? SplitKeys(keys[Prefix.Length..]) : (null, ModifierKey.None);
+            character = character?.ToUpperInvariant();
+            return isMenu && (character.Length == 1 ? true : throw new FormatException($"\"{keys}\" needs one character after the modifiers."));
         }
 
         private static (String Key, ModifierKey Modifiers) SplitKeys(String keys)
@@ -124,6 +137,7 @@ namespace Loupedeck.DialcraftPlugin
                 };
                 rest = rest[(plus + 1)..].Trim();
             }
+
             return (rest, modifiers);
         }
 
@@ -149,7 +163,7 @@ namespace Loupedeck.DialcraftPlugin
 
             foreach (var k in keys)
             {
-                if (!TryParseScroll(k, out _, out _))
+                if (IsKeys(k))
                 {
                     ParseKeys(k);
                 }

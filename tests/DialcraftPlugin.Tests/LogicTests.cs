@@ -87,7 +87,7 @@ public class LogicTests
 
         Assert.Equal(new ShortcutButton("penTool", "Pen Tool", "Tools", "Shift+P"), shortcuts.Buttons.Single(b => b.Id == "penTool"));
         Assert.Equal(new ShortcutButton("mine", "Mine", "My Shortcuts", "Mod+Alt+9"), shortcuts.Buttons.Last());
-        Assert.Equal(new ShortcutDial("zoom", "Zoom", "View", "Mod+[", "Mod+Add"), shortcuts.Dials.Single(d => d.Id == "zoom"));
+        Assert.Equal(new ShortcutDial("zoom", "Zoom", "View", "Mod+[", "Menu:Mod++"), shortcuts.Dials.Single(d => d.Id == "zoom"));
         Assert.Equal(Shortcuts.Defaults.Buttons.Count + 1, shortcuts.Buttons.Count);
     }
 
@@ -112,7 +112,21 @@ public class LogicTests
     {
         Assert.True(Shortcuts.TryParseScroll(keys, out var actual, out var modifiers));
         Assert.Equal(direction, actual);
-        Assert.Equal(flags, MacScroll.Flags(modifiers));
+        Assert.Equal(flags, MacInput.Keys(modifiers).Aggregate(0UL, (all, key) => all | key.Flag));
         Assert.False(Shortcuts.TryParseScroll("Mod+Add", out _, out _));
+    }
+
+    [Theory]
+    [InlineData("Menu:Mod++", "+", 0)]
+    [InlineData("Menu:Mod+-", "-", 0)]
+    [InlineData("menu:Ctrl+Shift+Cmd+r", "R", 5)]
+    [InlineData("Menu:Alt+x", "X", 10)]
+    public void Reads_menu_items(string keys, string character, int mask)
+    {
+        Assert.True(Shortcuts.TryParseMenu(keys, out var actual, out var modifiers));
+        Assert.Equal(character, actual);
+        Assert.Equal(mask, MacMenu.Mask(modifiers));
+        Assert.False(Shortcuts.TryParseMenu("Mod+M", out _, out _));
+        Assert.Throws<FormatException>(() => Shortcuts.TryParseMenu("Menu:Mod+Zoom", out _, out _));
     }
 }

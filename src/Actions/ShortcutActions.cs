@@ -2,6 +2,7 @@ namespace Loupedeck.DialcraftPlugin
 {
     using System;
     using System.Linq;
+    using System.Threading.Tasks;
 
     /// <summary>Buttons from the user's shortcuts.json.</summary>
     public class ShortcutCommand : PluginDynamicCommand
@@ -23,13 +24,7 @@ namespace Loupedeck.DialcraftPlugin
             var plugin = (DialcraftPlugin)this.Plugin;
             if (plugin.Shortcuts.Buttons.FirstOrDefault(b => b.Id == actionParameter) is { } button)
             {
-                if (Shortcuts.TryParseScroll(button.Keys, out var direction, out var modifiers))
-                {
-                    plugin.Scroll(direction, modifiers);
-                    return;
-                }
-
-                plugin.SendKeys(button.Keys);
+                plugin.Press(button.Keys);
             }
         }
 
@@ -42,10 +37,18 @@ namespace Loupedeck.DialcraftPlugin
     /// <summary>Dials from the user's shortcuts.json: one key press per tick.</summary>
     public class ShortcutAdjustment : PluginDynamicAdjustment
     {
+        // Scrolling and menus take a moment, so turns that arrive meanwhile are merged.
+        private readonly TickAccumulator _ticks;
+
         public ShortcutAdjustment()
-            : base(hasReset: false)
-        {
-        }
+            : base(hasReset: false) =>
+            this._ticks = new TickAccumulator((id, ticks) =>
+            {
+                var plugin = (DialcraftPlugin)this.Plugin;
+                var dial = plugin.Shortcuts.Dials.First(d => d.Id == id);
+                plugin.Gesture(ticks < 0 ? dial.Left : dial.Right, Math.Abs(ticks));
+                return Task.CompletedTask;
+            });
 
         protected override Boolean OnLoad()
         {
@@ -65,16 +68,15 @@ namespace Loupedeck.DialcraftPlugin
             if (plugin.Shortcuts.Dials.FirstOrDefault(d => d.Id == actionParameter) is { } dial)
             {
                 PluginLog.Info($"Dial {dial.Id} turned by {diff}");
-                var keys = diff < 0 ? dial.Left : dial.Right;
-                if (Shortcuts.TryParseScroll(keys, out var direction, out var modifiers))
+                if (!Shortcuts.IsKeys(dial.Left) || !Shortcuts.IsKeys(dial.Right))
                 {
-                    plugin.Scroll(direction * Math.Abs(diff), modifiers);
+                    _ = this._ticks.Add(actionParameter, diff);
                     return;
                 }
 
                 for (var i = 0; i < Math.Abs(diff); i++)
                 {
-                    plugin.SendKeys(keys);
+                    plugin.SendKeys(diff < 0 ? dial.Left : dial.Right);
                 }
             }
         }

@@ -180,7 +180,7 @@
     { "id": "brushHardness", "name": "Brush Hardness", "group": "Painting", "left": "Shift+[", "right": "Shift+]" },
     { "id": "brushChoice", "name": "Choose Brush", "group": "Painting", "left": ",", "right": "." },
     { "id": "brushRotation", "name": "Brush Rotation", "group": "Painting", "left": "ArrowLeft", "right": "ArrowRight" },
-    { "id": "zoom", "name": "Zoom", "group": "View", "left": "Mod+Subtract", "right": "Mod+Add" },
+    { "id": "zoom", "name": "Zoom", "group": "View", "left": "Menu:Mod+-", "right": "Menu:Mod++" },
     { "id": "canvasRotation", "name": "Rotate Canvas", "group": "View", "left": "Shift+Cmd+ScrollDown", "right": "Shift+Cmd+ScrollUp" },
     { "id": "tracking", "name": "Tracking", "group": "Text", "left": "Alt+ArrowLeft", "right": "Alt+ArrowRight" },
     { "id": "leading", "name": "Leading", "group": "Text", "left": "Alt+ArrowUp", "right": "Alt+ArrowDown" },
