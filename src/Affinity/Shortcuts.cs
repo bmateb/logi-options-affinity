@@ -100,6 +100,9 @@ namespace Loupedeck.DialcraftPlugin
             return (key, modifiers);
         }
 
+        /// <summary>The character in keys such as "Mod+[", or null for keys that are the same on every keyboard, such as "Tab" or the number pad's "+".</summary>
+        public static Char? CharacterOf(String keys) => SplitKeys(keys).Key is { Length: 1 } key && key != "+" ? key[0] : null;
+
         /// <summary>Whether this is a key to press, not scrolling.</summary>
         public static Boolean IsKeys(String keys) => !TryParseScroll(keys, out _);
 

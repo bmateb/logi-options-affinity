@@ -100,7 +100,7 @@ New files and changes to `shortcuts.json` and `colours.json` show up after **Opt
 - Affinity's scripting cannot switch tools or studios, paint, or read the brush size.
 - Commands that have neither a scripting function nor a default shortcut are missing, such as the Retouching and Typography studios. Give them a shortcut in Affinity to add them.
 - Select Subject and Remove Background are Canva features that need a paid Canva plan and a connection.
-- The punctuation keys assume a US keyboard layout. On another layout, some shortcuts such as brush size may need changing in `shortcuts.json`.
+- Shortcuts follow your keyboard layout. Characters without a key of their own there, such as `[` on a Hungarian keyboard, are sent as a US keyboard would send them. If Affinity ignores one, give that command another shortcut in Affinity, such as `F13`, and put the same in `shortcuts.json`.
 
 ## Not confirmed yet
 

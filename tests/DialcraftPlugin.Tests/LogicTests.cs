@@ -115,4 +115,37 @@ public class LogicTests
         Assert.Equal(flags, MacInput.Keys(step.Modifiers).Aggregate(0UL, (all, key) => all | key.Flag));
         Assert.True(Shortcuts.IsKeys("Mod+Add"));
     }
+
+    // Part of the Hungarian layout: Y and Z are swapped, and "[" and "/" have no key of their own.
+    private static string Hungarian(ushort code) => code switch
+    {
+        0 => "a", 6 => "y", 16 => "z", 33 => "ő", 30 => "ú", 27 => "ü", 44 => "-", 43 => ",", _ => "?",
+    };
+
+    [Theory]
+    [InlineData("V", false, null, null)] // An unknown layout leaves it to the SDK.
+    [InlineData("A", true, null, null)]
+    [InlineData("Mod+,", true, null, null)]
+    [InlineData("Mod+Y", true, 6, null)]
+    [InlineData("Z", true, 16, null)]
+    [InlineData("Alt+-", true, 44, null)]
+    [InlineData("[", true, 33, "[")]
+    [InlineData("Shift+[", true, 33, "{")]
+    [InlineData("/", true, 44, "/")]
+    public void Finds_keys_on_other_keyboards(string keys, bool isLayoutKnown, int? code, string text)
+    {
+        var (_, modifiers) = Shortcuts.ParseKeys(keys);
+        var key = KeyLayout.Find(Shortcuts.CharacterOf(keys)!.Value, modifiers.HasFlag(ModifierKey.Shift), c => isLayoutKnown ? Hungarian(c) : null);
+        Assert.Equal(code, (int?)key?.Code);
+        Assert.Equal(text, key?.Text);
+    }
+
+    [Fact]
+    public void Knows_where_every_built_in_shortcut_is()
+    {
+        var defaults = Shortcuts.Defaults;
+        var all = defaults.Buttons.Select(b => b.Keys).Concat(defaults.Dials.SelectMany(d => new[] { d.Left, d.Right }));
+        Assert.All(all.Where(k => Shortcuts.CharacterOf(k) != null), k => Assert.NotNull(KeyLayout.Find(Shortcuts.CharacterOf(k)!.Value, false, _ => "?")));
+        Assert.All(new[] { "Tab", "Mod++", "Alt+ScrollUp" }, k => Assert.Null(Shortcuts.CharacterOf(k)));
+    }
 }

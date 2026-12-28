@@ -152,7 +152,28 @@ namespace Loupedeck.DialcraftPlugin
         internal void SendKeys(String keys)
         {
             var (key, modifiers) = Shortcuts.ParseKeys(keys);
-            this.ClientApplication.SendKeyboardShortcut(key, modifiers);
+            var moved = Shortcuts.CharacterOf(keys) is { } character
+                ? KeyLayout.Find(character, modifiers.HasFlag(ModifierKey.Shift), MacInput.TypedBy)
+                : null;
+            if (moved == null)
+            {
+                this.ClientApplication.SendKeyboardShortcut(key, modifiers);
+                return;
+            }
+
+            PluginLog.Info($"Keyboard layout: \"{keys}\" uses key {moved.Code}{(moved.Text == null ? "" : $" with text \"{moved.Text}\"")}");
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    MacInput.Press(moved, modifiers);
+                }
+                catch (Exception ex)
+                {
+                    PluginLog.Warning(ex, "Action failed");
+                    this.OnPluginStatusChanged(Loupedeck.PluginStatus.Warning, ex.Message);
+                }
+            });
         }
     }
 }
