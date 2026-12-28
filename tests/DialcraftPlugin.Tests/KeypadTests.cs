@@ -43,13 +43,36 @@ public class KeypadTests
     public void Key_images_stay_below_150_KB()
     {
         Assert.All(Buttons, b => Assert.InRange(KeyImages.KeySvg(KeyImages.IconSvg(b.Action, b.Id), "#02d1e8").Length, 1, 10_000));
+    }
 
-        // The worst case for a user's icon is noise, which does not compress.
-        using var noise = new SkiaSharp.SKBitmap(192, 192);
-        var random = new Random(1);
-        noise.Pixels = [.. Enumerable.Range(0, 192 * 192).Select(_ => new SkiaSharp.SKColor((uint)random.Next() | 0xFF000000))];
-        using var data = SkiaSharp.SKImage.FromBitmap(noise).Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
-        Assert.InRange(KeyImages.DrawUserIcon(BitmapImage.FromArray(data.ToArray()), "#02d1e8").ToArray().Length, 1, 150_000);
+    [Theory]
+    [InlineData("svg", "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><rect width='10' height='10' fill='#ff0000'/></svg>")]
+    [InlineData("svg", "<?xml version='1.0'?><!DOCTYPE svg><svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><rect width='10' height='10' fill='#ff0000'/></svg>")]
+    [InlineData("svg", "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><path style='fill:red' d='M0 0h10v10h-10z'/></svg>")]
+    [InlineData("png", null)]
+    public void A_users_own_icon_is_drawn_in_its_colours(string extension, string? svg)
+    {
+        using var folder = new TemporaryFolder();
+        using var red = new SkiaSharp.SKBitmap(20, 20);
+        red.Erase(SkiaSharp.SKColors.Red);
+        using var png = SkiaSharp.SKImage.FromBitmap(red).Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        File.WriteAllBytes(Path.Combine(folder.Path, "mine." + extension), svg == null ? png.ToArray() : System.Text.Encoding.UTF8.GetBytes(svg));
+
+        using var pixels = Render(BitmapImage.FromSvg(KeyImages.UserIconSvg(folder.Path, "mine", "#02d1e8")), 200);
+        Assert.Equal(SkiaSharp.SKColors.Red, pixels.GetPixel(100, 66));
+        Assert.Equal(SkiaSharp.SKColor.Parse("#02d1e8"), pixels.GetPixel(20, 66));
+        Assert.Equal(SkiaSharp.SKColor.Parse("#02d1e8"), pixels.GetPixel(100, 160));
+    }
+
+    [Fact]
+    public void Broken_and_oversized_icons_are_ignored()
+    {
+        using var folder = new TemporaryFolder();
+        File.WriteAllText(Path.Combine(folder.Path, "broken.svg"), "<svg");
+        File.WriteAllBytes(Path.Combine(folder.Path, "big.png"), new byte[KeyImages.MaxUserIconBytes + 1]);
+        Assert.Null(KeyImages.UserIconSvg(folder.Path, "broken", "#02d1e8"));
+        Assert.Null(KeyImages.UserIconSvg(folder.Path, "big", "#02d1e8"));
+        Assert.Null(KeyImages.UserIconSvg(folder.Path, "missing", "#02d1e8"));
     }
 
     [Fact]
@@ -115,5 +138,12 @@ public class KeypadTests
 
         var (light, dark) = (Math.Max(Luminance(a), Luminance(b)), Math.Min(Luminance(a), Luminance(b)));
         return (light + 0.05) / (dark + 0.05);
+    }
+
+    private sealed class TemporaryFolder : IDisposable
+    {
+        public string Path { get; } = Directory.CreateTempSubdirectory().FullName;
+
+        public void Dispose() => Directory.Delete(this.Path, recursive: true);
     }
 }

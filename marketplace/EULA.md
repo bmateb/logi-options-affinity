@@ -2,7 +2,7 @@
 
 > Draft. Not legal advice. Review it, fill in the parts in [brackets], and delete this note before publishing.
 
-Last updated: [date]
+Last updated: 28 December 2026
 
 This agreement is between you and [your full name or company] ("the developer"). By installing or using Dialcraft for Affinity ("the plugin"), you accept it. If you do not accept it, do not install the plugin.
 
@@ -15,4 +15,4 @@ This agreement is between you and [your full name or company] ("the developer").
 7. **Liability.** As far as the law allows, the developer is not liable for loss of data, loss of profit or other damage arising from use of the plugin. Nothing in this agreement limits rights or liability that cannot be limited by law.
 8. **Ending.** You can end this agreement at any time by uninstalling the plugin. It ends automatically if you break its terms.
 9. **Law.** This agreement is governed by the law of [country], without removing the protection of mandatory consumer law where you live.
-10. **Contact.** [support email or web page]
+10. **Contact.** https://github.com/bmateb/logi-options-affinity/issues

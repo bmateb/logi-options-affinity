@@ -96,8 +96,6 @@ namespace Loupedeck.DialcraftPlugin
             },
         };
 
-        internal static BitmapColor ToBitmapColour(String hex) => new(
-            Convert.ToInt32(hex[1..3], 16), Convert.ToInt32(hex[3..5], 16), Convert.ToInt32(hex[5..7], 16));
 
         [GeneratedRegex("^#[0-9a-fA-F]{6}$")]
         private static partial Regex HexColour();
