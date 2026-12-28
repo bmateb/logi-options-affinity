@@ -6,7 +6,7 @@ Last updated: [date]
 
 This agreement is between you and [your full name or company] ("the developer"). By installing or using Dialcraft for Affinity ("the plugin"), you accept it. If you do not accept it, do not install the plugin.
 
-1. **Licence.** You may install and use the plugin, free of charge, for personal and commercial work. Source code that the developer publishes is covered by the licence published with it, and nothing here limits your rights under that licence.
+1. **Licence.** You may install and use the plugin, free of charge, for personal and commercial work. The source code is released under the MIT License, and nothing here limits your rights under it.
 2. **What it does.** The plugin changes documents that are open in Affinity when you use its actions. Keep backups of important work.
 3. **Your own scripts.** You can add scripts that run in Affinity. You are responsible for the scripts you add and for what they do.
 4. **Privacy.** The plugin collects no personal or usage data. It communicates only with Affinity and Logitech software on your computer. It keeps your shortcuts and scripts, and a log of errors, on your computer.

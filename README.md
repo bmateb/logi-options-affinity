@@ -109,4 +109,6 @@ Scripted actions live in `src/Resources/affinity.js` and are listed in `src/Affi
 
 Texts for the Logi Marketplace listing are in [marketplace](marketplace/listing.md).
 
+Released under the [MIT License](LICENSE).
+
 Dialcraft is an independent project. It is not made or endorsed by Canva or Logitech. Affinity is a trademark of its owner.
