@@ -4,8 +4,6 @@ A Logi Options+ plugin that controls [Affinity](https://www.affinity.studio) (ve
 
 Most actions run inside Affinity through its built-in scripting, so dials change real values: turn *Exposure* and an exposure adjustment layer appears and follows the dial. Tools, brush size and zoom cannot be scripted, so those are sent as keyboard shortcuts.
 
-> **Status: early version.** It is tested against simulated versions of Affinity and its scripting API, not yet with the real app or a console. See [Not confirmed yet](#not-confirmed-yet).
-
 ## Set up
 
 You need a Mac, Affinity 3.3.3 or newer, and Logi Options+ with Logi Plugin Service 6.4 or newer.
@@ -71,7 +69,7 @@ Assign **Open My Files** to a button and press it to open your folder.
 { "id": "myExport", "name": "My Export", "keys": "Mod+Alt+9" }
 ```
 
-**Icons.** Put an SVG or PNG in `icons`, named after the button's `id`, such as `penTool.svg` or `Name.js.svg` for a script. It replaces the icon on the key.
+**Icons.** Put an SVG or PNG in `icons`, named after the button's `id`, such as `penTool.svg` or `Name.js.svg` for a script. It replaces the icon on the key. Files over 100 KB are ignored.
 
 **Colours.** Each key has the colour of what it belongs to: cyan for the Vector Studio, purple for Pixel, coral for Layout, as on the studio tabs in Affinity, and Affinity's green for everything else. Change them in `colours.json`. Icons and names are dark grey, so choose light colours.
 
@@ -107,7 +105,6 @@ New files and changes to `shortcuts.json` and `colours.json` show up after **Opt
 - Windows. The code is written for it, but the package is for Mac only until it has been tested there.
 - That Logi Options+ sends every key combination the way Affinity expects, above all those with punctuation keys.
 - The studio colours. They are measured from compressed screenshots on Affinity's website, so they can be a shade off.
-- How the keypad pages behave on a real keypad.
 - How smooth dials feel on large documents.
 
 ## Build

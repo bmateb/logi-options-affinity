@@ -1,7 +1,10 @@
 namespace Loupedeck.DialcraftPlugin
 {
     using System;
+    using System.Globalization;
     using System.IO;
+    using System.Xml;
+    using System.Xml.Linq;
 
     /// <summary>
     /// Draws keys: the action's icon on the colour of its studio. The picture has no name in it, because Logi
@@ -17,17 +20,17 @@ namespace Loupedeck.DialcraftPlugin
         private const Int32 IconTop = 9;
         private const Int32 IconSize = 48;
 
-        // For the user's own icons, which may be pixels. Small enough to stay well below 150 KB.
-        private const Int32 UserIconKeySize = 400;
+        // Files above this are ignored, so that a key's image stays below 150 KB as text.
+        internal const Int32 MaxUserIconBytes = 100_000;
 
         /// <summary>Returns null if there is no icon, so that the key shows only the name.</summary>
         public static BitmapImage Draw(DialcraftPlugin plugin, Type action, String id, String group)
         {
             plugin.EnsureUserFiles();
             var colour = plugin.Colours.For(id, group);
-            if (UserIcon(plugin, id) is { } own)
+            if (id != null && UserIconSvg(plugin.IconsDirectory, id, colour) is { } own && BitmapImage.TryCreateFromSvg(own, out var image))
             {
-                return DrawUserIcon(own, colour);
+                return image;
             }
 
             return (IconSvg(action, id) ?? IconSvg(action, null)) is { } icon ? BitmapImage.FromSvg(KeySvg(icon, colour)) : null;
@@ -50,37 +53,70 @@ namespace Loupedeck.DialcraftPlugin
         {
             var shapes = icon[(icon.IndexOf('>', StringComparison.Ordinal) + 1)..icon.LastIndexOf("</svg>", StringComparison.Ordinal)]
                 .Replace("#000", KeyColours.Ink, StringComparison.Ordinal);
-            var scale = (IconSize / 24.0).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            return "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1024\" height=\"1024\" viewBox=\"0 0 100 100\">" +
-                $"<rect width=\"100\" height=\"100\" fill=\"{colour}\"/>" +
-                $"<g transform=\"translate({IconLeft} {IconTop}) scale({scale})\" fill=\"none\" stroke=\"{KeyColours.Ink}\" " +
-                $"stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\">{shapes}</g></svg>";
+            var scale = (IconSize / 24.0).ToString(CultureInfo.InvariantCulture);
+            return Key(colour, $"<g transform=\"translate({IconLeft} {IconTop}) scale({scale})\" fill=\"none\" stroke=\"{KeyColours.Ink}\" " +
+                $"stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\">{shapes}</g>");
         }
 
-        internal static BitmapImage DrawUserIcon(BitmapImage icon, String colour)
+        /// <summary>The key with the user's own icon, or null if there is none that can be used.</summary>
+        internal static String UserIconSvg(String directory, String id, String colour)
         {
-            using var builder = new BitmapBuilder(UserIconKeySize, UserIconKeySize);
-            builder.Clear(KeyColours.ToBitmapColour(colour));
-            const Int32 Size = UserIconKeySize * IconSize / 100;
-
-            // Drawn directly, a single-colour SVG would always come out white.
-            var image = icon.IsVectorImage ? icon.VectorToBitmap(Size, Size, KeyColours.ToBitmapColour(KeyColours.Ink)) : icon;
-            builder.DrawImage(image, UserIconKeySize * IconLeft / 100, UserIconKeySize * IconTop / 100, Size, Size);
-            return builder.ToImage();
-        }
-
-        private static BitmapImage UserIcon(DialcraftPlugin plugin, String id)
-        {
-            foreach (var extension in id == null ? [] : new[] { ".svg", ".png" })
+            foreach (var extension in new[] { ".svg", ".png" })
             {
-                var file = Path.Combine(plugin.IconsDirectory, Path.GetFileName(id) + extension);
-                if (File.Exists(file) && BitmapImage.TryCreateFromFile(file, out var icon))
+                var file = new FileInfo(Path.Combine(directory, Path.GetFileName(id) + extension));
+                if (!file.Exists || file.Length > MaxUserIconBytes)
                 {
-                    return icon;
+                    continue;
+                }
+
+                try
+                {
+                    return Key(colour, extension == ".svg" ? NestedSvg(file.FullName) : PngElement(File.ReadAllBytes(file.FullName)));
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or XmlException)
+                {
+                    // Unreadable, or not an SVG. Use the plugin's icon.
                 }
             }
 
             return null;
         }
+
+        // The SDK paints an image white if its shapes have only one colour, and does not count pictures. The first
+        // rectangle, hidden behind the background, is there to be a second colour.
+        private static String Key(String colour, String icon) =>
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"1024\" height=\"1024\" viewBox=\"0 0 100 100\">" +
+            $"<rect x=\"40\" y=\"40\" width=\"20\" height=\"20\" fill=\"{KeyColours.Ink}\"/>" +
+            $"<rect width=\"100\" height=\"100\" fill=\"{colour}\"/>{icon}</svg>";
+
+        private static String PngElement(Byte[] png) =>
+            $"<image x=\"{IconLeft}\" y=\"{IconTop}\" width=\"{IconSize}\" height=\"{IconSize}\" xlink:href=\"data:image/png;base64,{Convert.ToBase64String(png)}\"/>";
+
+        private static String NestedSvg(String file)
+        {
+            using var reader = XmlReader.Create(file, new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null });
+            var svg = XDocument.Load(reader).Root;
+            if (svg.Name.LocalName != "svg")
+            {
+                throw new XmlException("Not an SVG file.");
+            }
+
+            if (svg.Attribute("viewBox") == null)
+            {
+                svg.SetAttributeValue("viewBox", $"0 0 {Pixels(svg, "width")} {Pixels(svg, "height")}");
+            }
+
+            svg.SetAttributeValue("x", IconLeft);
+            svg.SetAttributeValue("y", IconTop);
+            svg.SetAttributeValue("width", IconSize);
+            svg.SetAttributeValue("height", IconSize);
+            return $"<g color=\"{KeyColours.Ink}\">{svg.ToString(SaveOptions.DisableFormatting)}</g>";
+        }
+
+        private static String Pixels(XElement svg, String attribute) =>
+            svg.Attribute(attribute)?.Value.Replace("px", "", StringComparison.Ordinal) is { } value &&
+            Double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var pixels) && pixels > 0
+                ? pixels.ToString(CultureInfo.InvariantCulture)
+                : "24";
     }
 }

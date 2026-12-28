@@ -18,13 +18,13 @@ description: Control Affinity by Canva with dials and buttons - adjustments, lay
 pluginFileName: DialcraftPlugin.dll
 
 # Plugin version.
-version: 0.3.3
+version: 1.0.0
 
 # Author of the plugin. The author can be a company or an individual developer.
 author: bmateb
 
 # Copyright information.
-copyright: Copyright © 2026 bmateb. All rights reserved.
+copyright: Copyright © 2026 bmateb. Released under the MIT License.
 
 
 # ==================================================================================================
