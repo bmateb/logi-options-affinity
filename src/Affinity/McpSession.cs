@@ -16,7 +16,8 @@ namespace Loupedeck.DialcraftPlugin
     /// </summary>
     internal sealed class McpSession : IDisposable
     {
-        private const String ProtocolVersion = "2024-11-05";
+        // Affinity refuses every version but the one it supports.
+        internal const String ProtocolVersion = "2025-11-25";
 
         private readonly HttpClient _http;
         private readonly CancellationTokenSource _closed = new();
@@ -30,6 +31,19 @@ namespace Loupedeck.DialcraftPlugin
 
         public static async Task<McpSession> OpenAsync(HttpClient http, Uri endpoint, TimeSpan timeout)
         {
+            try
+            {
+                return await OpenAsync(http, endpoint, timeout, ProtocolVersion).ConfigureAwait(false);
+            }
+            catch (UnsupportedVersionException ex) when (ex.Supported != ProtocolVersion)
+            {
+                // Another version of Affinity. The few messages used here are the same in all of them.
+                return await OpenAsync(http, endpoint, timeout, ex.Supported).ConfigureAwait(false);
+            }
+        }
+
+        private static async Task<McpSession> OpenAsync(HttpClient http, Uri endpoint, TimeSpan timeout, String protocolVersion)
+        {
             var session = new McpSession(http);
             try
             {
@@ -40,7 +54,7 @@ namespace Loupedeck.DialcraftPlugin
                     "initialize",
                     new JsonObject
                     {
-                        ["protocolVersion"] = ProtocolVersion,
+                        ["protocolVersion"] = protocolVersion,
                         ["capabilities"] = new JsonObject(),
                         ["clientInfo"] = new JsonObject { ["name"] = "logi-options-affinity", ["version"] = "1.0" },
                     },
@@ -89,12 +103,25 @@ namespace Loupedeck.DialcraftPlugin
 
         public void Dispose() => this.Close();
 
+        private sealed class UnsupportedVersionException(String message, String supported) : AffinityException(message)
+        {
+            public String Supported { get; } = supported;
+        }
+
+        private static AffinityException ErrorFrom(JsonNode error)
+        {
+            var message = (error["message"] as JsonValue)?.ToString() ?? "Affinity reported an error.";
+            return error["data"] is JsonObject data && data["supported"] is JsonArray { Count: > 0 } versions && versions[^1] is JsonValue version
+                ? new UnsupportedVersionException(message, version.ToString())
+                : new AffinityException(message);
+        }
+
         private static AffinityException ConnectionLost(Exception inner = null) => new("The connection to Affinity was lost.", isConnectionProblem: true, inner);
 
-        private void Close()
+        private void Close(Exception reason = null)
         {
             this._closed.Cancel();
-            this._postUri.TrySetException(ConnectionLost());
+            this._postUri.TrySetException(ConnectionLost(reason));
             foreach (var reply in this._pending.Values)
             {
                 reply.TrySetException(ConnectionLost());
@@ -154,6 +181,7 @@ namespace Loupedeck.DialcraftPlugin
                 if (this.IsOpen)
                 {
                     PluginLog.Verbose(ex, "Affinity event stream ended");
+                    this.Close(ex);
                 }
             }
             finally
@@ -164,7 +192,8 @@ namespace Loupedeck.DialcraftPlugin
 
         private void HandleEvent(Uri endpoint, String eventName, String data)
         {
-            if (eventName == "endpoint")
+            // The address comes first, and may come without the event name.
+            if (eventName == "endpoint" || (!this._postUri.Task.IsCompleted && data.StartsWith('/')))
             {
                 var postUri = new Uri(endpoint, data.Trim());
                 if (Uri.Compare(postUri, endpoint, UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) != 0)
@@ -206,7 +235,7 @@ namespace Loupedeck.DialcraftPlugin
             {
                 if (message["error"] is { } error)
                 {
-                    reply.TrySetException(new AffinityException((String)error["message"] ?? "Affinity reported an error."));
+                    reply.TrySetException(ErrorFrom(error));
                 }
                 else
                 {

@@ -33,9 +33,9 @@ Tool buttons press Affinity's keyboard shortcuts, and some keys mean different t
 
 ## Before submitting
 
-- [x] Tested on a Mac with the console and the current Affinity
+- [ ] Tested on a Mac with the console and the current Affinity
 - [x] Support and home page links in `src/package/metadata/LoupedeckPackage.yaml` open for everyone
 - [ ] Licence agreement reviewed and published
 - [ ] Screenshots show the real plugin, without Affinity or Logitech logos
-- [x] Version set to 1.0.0 and the package passes `logiplugintool verify`
+- [x] Version set to 1.0.1 and the package passes `logiplugintool verify`
 - [ ] Logitech Marketplace Developer Agreement read and accepted

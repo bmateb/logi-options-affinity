@@ -1,8 +1,11 @@
 namespace Loupedeck.DialcraftPlugin
 {
     using System;
+    using System.IO;
     using System.Linq;
+    using System.Net;
     using System.Net.Http;
+    using System.Net.Sockets;
     using System.Text.Json.Nodes;
     using System.Threading;
     using System.Threading.Tasks;
@@ -32,7 +35,7 @@ namespace Loupedeck.DialcraftPlugin
                 throw new ArgumentException("Affinity's MCP server is only ever contacted on this computer.", nameof(endpoint));
             }
 
-            this._http = new HttpClient(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false })
+            this._http = new HttpClient(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false, ConnectCallback = ConnectAsync })
             {
                 Timeout = Timeout.InfiniteTimeSpan,
             };
@@ -77,18 +80,68 @@ namespace Loupedeck.DialcraftPlugin
                 session = await McpSession.OpenAsync(this._http, this._endpoint, ConnectTimeout).ConfigureAwait(false);
 
                 // Affinity refuses every other tool until the preamble has been read.
-                await CallToolAsync(session, "read_sdk_documentation_topic", new JsonObject { ["filename"] = "preamble" }, ConnectTimeout).ConfigureAwait(false);
+                try
+                {
+                    await ReadPreambleAsync(session).ConfigureAwait(false);
+                }
+                catch (AffinityException ex) when (!ex.IsConnectionProblem)
+                {
+                    // Affinity sometimes reports "File not found" the first time.
+                    PluginLog.Verbose(ex, "Reading the preamble again");
+                    await ReadPreambleAsync(session).ConfigureAwait(false);
+                }
             }
             catch (Exception ex)
             {
                 session?.Dispose();
-                throw new AffinityException(
-                    "Can't reach Affinity. Open Affinity, turn on Settings > Model Context Protocol > Enable Affinity MCP, then restart Affinity.",
-                    isConnectionProblem: true,
-                    ex);
+                PluginLog.Error(ex, "Could not connect to Affinity");
+                throw new AffinityException(Explain(ex), isConnectionProblem: true, ex);
             }
 
             return this._session = session;
+        }
+
+        private static Task<String> ReadPreambleAsync(McpSession session) =>
+            CallToolAsync(session, "read_sdk_documentation_topic", new JsonObject { ["filename"] = "preamble" }, ConnectTimeout);
+
+        // Affinity listens on ::1, and another app may have the same port on 127.0.0.1, so ::1 comes first.
+        private static async ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, CancellationToken cancellation)
+        {
+            foreach (var address in new[] { IPAddress.IPv6Loopback, IPAddress.Loopback })
+            {
+                var isLast = address.Equals(IPAddress.Loopback);
+                Socket socket = null;
+                try
+                {
+                    socket = new Socket(address.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+                    await socket.ConnectAsync(new IPEndPoint(address, context.DnsEndPoint.Port), cancellation).ConfigureAwait(false);
+                    return new NetworkStream(socket, ownsSocket: true);
+                }
+                catch (Exception ex)
+                {
+                    socket?.Dispose();
+                    if (isLast || ex is not SocketException)
+                    {
+                        throw;
+                    }
+                }
+            }
+
+            throw new InvalidOperationException();
+        }
+
+        /// <summary>Tells "nothing is listening" from "Affinity answered, but something went wrong".</summary>
+        private static String Explain(Exception ex)
+        {
+            for (var inner = ex; inner != null; inner = inner.InnerException)
+            {
+                if (inner is SocketException)
+                {
+                    return "Can't reach Affinity. Open Affinity, turn on Settings > Model Context Protocol > Enable Affinity MCP, then restart Affinity.";
+                }
+            }
+
+            return $"Affinity is running but refused the connection. Restart Affinity and try again. ({ex.GetBaseException().Message})";
         }
 
         private static async Task<String> CallToolAsync(McpSession session, String tool, JsonObject arguments, TimeSpan timeout)

@@ -27,6 +27,13 @@ internal sealed class FakeAffinity : IDisposable
 
     public string PostPath { get; set; } = "/messages?sessionId=1";
 
+    /// <summary>Like Affinity, refuses clients that ask for any other version.</summary>
+    public string ProtocolVersion { get; set; } = "2025-11-25";
+
+    public string? EndpointEvent { get; set; } = "endpoint";
+
+    public int PreambleFailures { get; set; }
+
     public ConcurrentQueue<string> Scripts { get; } = new();
 
     public int Connections { get; private set; }
@@ -55,7 +62,7 @@ internal sealed class FakeAffinity : IDisposable
                 context.Response.ContentType = "text/event-stream";
                 context.Response.SendChunked = true;
                 this._stream = new StreamWriter(context.Response.OutputStream, new UTF8Encoding(false)) { NewLine = "\r\n", AutoFlush = true };
-                await this.SendAsync("endpoint", this.PostPath);
+                await this.SendAsync(this.EndpointEvent, this.PostPath);
                 continue;
             }
 
@@ -64,6 +71,18 @@ internal sealed class FakeAffinity : IDisposable
             context.Response.Close();
             if (message["id"] is null)
             {
+                continue;
+            }
+
+            if ((string)message["method"]! == "initialize" && (string?)message["params"]!["protocolVersion"] != this.ProtocolVersion)
+            {
+                var error = new JsonObject
+                {
+                    ["code"] = -32602,
+                    ["message"] = "Unsupported protocol version",
+                    ["data"] = new JsonObject { ["supported"] = new JsonArray(this.ProtocolVersion) },
+                };
+                await this.SendAsync("message", new JsonObject { ["jsonrpc"] = "2.0", ["id"] = message["id"]!.DeepClone(), ["error"] = error }.ToJsonString());
                 continue;
             }
 
@@ -87,6 +106,11 @@ internal sealed class FakeAffinity : IDisposable
 
         if ((string)parameters["name"]! == "read_sdk_documentation_topic")
         {
+            if (this.PreambleFailures-- > 0)
+            {
+                return Text("File not found", isError: true);
+            }
+
             this._preambleRead = (string)parameters["arguments"]!["filename"]! == "preamble";
             return Text("preamble");
         }
@@ -111,10 +135,14 @@ internal sealed class FakeAffinity : IDisposable
     private static JsonObject Text(string text, bool isError = false) =>
         new() { ["content"] = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = text }), ["isError"] = isError };
 
-    private async Task SendAsync(string name, string data)
+    private async Task SendAsync(string? name, string data)
     {
-        await this._stream!.WriteLineAsync($"event: {name}");
-        await this._stream.WriteLineAsync($"data: {data}");
+        if (name != null)
+        {
+            await this._stream!.WriteLineAsync($"event: {name}");
+        }
+
+        await this._stream!.WriteLineAsync($"data: {data}");
         await this._stream.WriteLineAsync();
     }
 }

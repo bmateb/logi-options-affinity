@@ -85,4 +85,55 @@ public class AffinityClientTests
         await Assert.ThrowsAsync<AffinityException>(() => client.ExecuteAsync("x"));
         Assert.Throws<ArgumentException>(() => new AffinityClient(new Uri("http://example.com/sse")));
     }
+
+    [Fact]
+    public async Task Uses_another_protocol_version_if_affinity_asks_for_it()
+    {
+        using var affinity = new FakeAffinity { ProtocolVersion = "2027-01-01", OnScript = _ => "ok" };
+        using var client = new AffinityClient(affinity.Endpoint);
+
+        Assert.Equal("ok", await client.ExecuteAsync("x"));
+        Assert.Equal(2, affinity.Connections);
+    }
+
+    [Fact]
+    public async Task Accepts_an_address_without_event_name_and_a_failed_first_preamble()
+    {
+        using var affinity = new FakeAffinity { EndpointEvent = null, PreambleFailures = 1, OnScript = _ => "ok" };
+        using var client = new AffinityClient(affinity.Endpoint);
+        Assert.Equal("ok", await client.ExecuteAsync("x"));
+    }
+
+    [Fact]
+    public async Task Prefers_ipv6_when_another_app_has_the_port_on_ipv4()
+    {
+        if (!System.Net.Sockets.Socket.OSSupportsIPv6)
+        {
+            return;
+        }
+
+        using var other = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        other.Start();
+        var port = ((System.Net.IPEndPoint)other.LocalEndpoint).Port;
+        using var affinity = new System.Net.Sockets.TcpListener(System.Net.IPAddress.IPv6Loopback, port);
+        affinity.Start();
+        using var client = new AffinityClient(new Uri($"http://localhost:{port}/sse"));
+
+        var run = client.ExecuteAsync("x");
+        using (var connection = await affinity.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(5)))
+        {
+            var request = new StreamReader(connection.GetStream());
+            Assert.Equal("GET /sse HTTP/1.1", await request.ReadLineAsync());
+            Assert.Equal($"Host: localhost:{port}", await request.ReadLineAsync());
+            await connection.GetStream().WriteAsync("HTTP/1.1 503 Busy\r\nContent-Length: 0\r\n\r\n"u8.ToArray());
+
+            // Affinity answered, so do not tell the user to turn it on.
+            var error = await Assert.ThrowsAsync<AffinityException>(() => run);
+            Assert.True(error.IsConnectionProblem);
+            Assert.Contains("503", error.Message);
+            Assert.DoesNotContain("Enable Affinity MCP", error.Message);
+        }
+
+        Assert.False(other.Pending());
+    }
 }
