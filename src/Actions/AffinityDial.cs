@@ -1,0 +1,47 @@
+namespace Loupedeck.AffinityPlugin
+{
+    using System;
+    using System.Collections.Concurrent;
+    using System.Threading.Tasks;
+
+    /// <summary>Dials that act inside Affinity through scripting. Pressing one resets its value.</summary>
+    public class AffinityDial : PluginDynamicAdjustment
+    {
+        // Last value Affinity reported per dial. It can be out of date after the user selects another layer.
+        private readonly ConcurrentDictionary<String, String> _values = new();
+        private readonly TickAccumulator _ticks;
+
+        public AffinityDial()
+            : base(hasReset: true)
+        {
+            this._ticks = new TickAccumulator((dial, ticks) => this.RunAsync(dial, ScriptLibrary.Turn(dial, ticks)));
+            foreach (var action in Catalog.Dials)
+            {
+                this.AddParameter(action.Id, action.Name, action.Group);
+            }
+        }
+
+        protected override void ApplyAdjustment(String actionParameter, Int32 diff) => _ = this._ticks.Add(actionParameter, diff);
+
+        protected override void RunCommand(String actionParameter)
+        {
+            if (!Catalog.DialsWithoutReset.Contains(actionParameter))
+            {
+                _ = this.RunAsync(actionParameter, ScriptLibrary.Reset(actionParameter));
+            }
+        }
+
+        protected override String GetAdjustmentValue(String actionParameter) =>
+            actionParameter != null && this._values.TryGetValue(actionParameter, out var value) ? value : null;
+
+        private Task RunAsync(String dial, String script) =>
+            ((AffinityPlugin)this.Plugin).TryRunAsync(script, output =>
+            {
+                if (ScriptLibrary.ReadAnswer(output) is { } value)
+                {
+                    this._values[dial] = value;
+                    this.AdjustmentValueChanged(dial);
+                }
+            });
+    }
+}
