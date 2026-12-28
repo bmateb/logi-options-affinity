@@ -1,4 +1,4 @@
-namespace Loupedeck.AffinityPlugin
+namespace Loupedeck.DialcraftPlugin
 {
     using System;
 
@@ -14,6 +14,6 @@ namespace Loupedeck.AffinityPlugin
         }
 
         protected override void RunCommand(String actionParameter) =>
-            _ = ((AffinityPlugin)this.Plugin).TryRunAsync(ScriptLibrary.Command(actionParameter), output => ScriptLibrary.ReadAnswer(output));
+            _ = ((DialcraftPlugin)this.Plugin).TryRunAsync(ScriptLibrary.Command(actionParameter), output => ScriptLibrary.ReadAnswer(output));
     }
 }

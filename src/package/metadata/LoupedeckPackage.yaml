@@ -6,19 +6,19 @@
 type: plugin4
 
 # Name that identifies the plugin.
-name: Affinity
+name: Dialcraft
 
 # Plugin name that is shown to the user.
-displayName: Affinity
+displayName: Dialcraft for Affinity
 
 # Short description of the plugin.
 description: Control Affinity by Canva with dials and buttons - adjustments, layers, transforms, tools and your own scripts.
 
 # Name of the plugin library file.
-pluginFileName: AffinityPlugin.dll
+pluginFileName: DialcraftPlugin.dll
 
 # Plugin version.
-version: 0.1.0
+version: 0.2.0
 
 # Author of the plugin. The author can be a company or an individual developer.
 author: bmateb
@@ -32,8 +32,8 @@ copyright: Copyright © 2026 bmateb. All rights reserved.
 # ==================================================================================================
 
 # Location of plugin files on Windows (relative to the plugin base directory).
-# This parameter is required to support Windows.
-pluginFolderWin: bin
+# This parameter is required to support Windows. Turn it on once the plugin has been tested there.
+#pluginFolderWin: bin
 
 # Location of plugin files on macOS (relative to the plugin base directory).
 # This parameter is required to support Mac.

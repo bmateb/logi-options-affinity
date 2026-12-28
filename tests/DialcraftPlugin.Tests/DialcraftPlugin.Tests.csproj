@@ -17,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\AffinityPlugin.csproj" />
+    <ProjectReference Include="..\..\src\DialcraftPlugin.csproj" />
   </ItemGroup>
 
 </Project>

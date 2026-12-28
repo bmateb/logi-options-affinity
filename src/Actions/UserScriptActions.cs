@@ -1,4 +1,4 @@
-namespace Loupedeck.AffinityPlugin
+namespace Loupedeck.DialcraftPlugin
 {
     using System;
     using System.IO;
@@ -10,7 +10,7 @@ namespace Loupedeck.AffinityPlugin
     {
         protected override Boolean OnLoad()
         {
-            foreach (var name in UserScripts.List((AffinityPlugin)this.Plugin, dials: false))
+            foreach (var name in UserScripts.List((DialcraftPlugin)this.Plugin, dials: false))
             {
                 this.AddParameter(name, Path.GetFileNameWithoutExtension(name), "My Scripts");
             }
@@ -18,7 +18,7 @@ namespace Loupedeck.AffinityPlugin
             return true;
         }
 
-        protected override void RunCommand(String actionParameter) => _ = UserScripts.RunAsync((AffinityPlugin)this.Plugin, actionParameter, 0);
+        protected override void RunCommand(String actionParameter) => _ = UserScripts.RunAsync((DialcraftPlugin)this.Plugin, actionParameter, 0);
     }
 
     /// <summary>One dial for each "Name.dial.js" in the user's scripts folder.</summary>
@@ -28,11 +28,11 @@ namespace Loupedeck.AffinityPlugin
 
         public UserScriptAdjustment()
             : base(hasReset: false) =>
-            this._ticks = new TickAccumulator((name, ticks) => UserScripts.RunAsync((AffinityPlugin)this.Plugin, name, ticks));
+            this._ticks = new TickAccumulator((name, ticks) => UserScripts.RunAsync((DialcraftPlugin)this.Plugin, name, ticks));
 
         protected override Boolean OnLoad()
         {
-            foreach (var name in UserScripts.List((AffinityPlugin)this.Plugin, dials: true))
+            foreach (var name in UserScripts.List((DialcraftPlugin)this.Plugin, dials: true))
             {
                 this.AddParameter(name, name[..^UserScripts.DialSuffix.Length], "My Script Dials");
             }
@@ -47,7 +47,7 @@ namespace Loupedeck.AffinityPlugin
     {
         public const String DialSuffix = ".dial.js";
 
-        public static String[] List(AffinityPlugin plugin, Boolean dials)
+        public static String[] List(DialcraftPlugin plugin, Boolean dials)
         {
             plugin.EnsureUserFiles();
             return Directory.GetFiles(plugin.ScriptsDirectory, "*.js")
@@ -58,7 +58,7 @@ namespace Loupedeck.AffinityPlugin
         }
 
         // The file is read on every run, so edits take effect without a restart.
-        public static async Task RunAsync(AffinityPlugin plugin, String name, Int32 ticks)
+        public static async Task RunAsync(DialcraftPlugin plugin, String name, Int32 ticks)
         {
             String code;
             try

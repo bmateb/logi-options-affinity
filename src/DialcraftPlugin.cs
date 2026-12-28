@@ -1,14 +1,14 @@
-namespace Loupedeck.AffinityPlugin
+namespace Loupedeck.DialcraftPlugin
 {
     using System;
     using System.IO;
     using System.Threading.Tasks;
 
-    public class AffinityPlugin : Plugin
+    public class DialcraftPlugin : Plugin
     {
         private AffinityClient _client;
 
-        public AffinityPlugin() => PluginLog.Init(this.Log);
+        public DialcraftPlugin() => PluginLog.Init(this.Log);
 
         // Tools, brush size and zoom are sent as keyboard shortcuts.
         public override Boolean UsesApplicationApiOnly => false;

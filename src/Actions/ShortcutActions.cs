@@ -1,4 +1,4 @@
-namespace Loupedeck.AffinityPlugin
+namespace Loupedeck.DialcraftPlugin
 {
     using System;
     using System.Linq;
@@ -8,7 +8,7 @@ namespace Loupedeck.AffinityPlugin
     {
         protected override Boolean OnLoad()
         {
-            var plugin = (AffinityPlugin)this.Plugin;
+            var plugin = (DialcraftPlugin)this.Plugin;
             plugin.EnsureUserFiles();
             foreach (var button in plugin.Shortcuts.Buttons)
             {
@@ -20,7 +20,7 @@ namespace Loupedeck.AffinityPlugin
 
         protected override void RunCommand(String actionParameter)
         {
-            var plugin = (AffinityPlugin)this.Plugin;
+            var plugin = (DialcraftPlugin)this.Plugin;
             if (plugin.Shortcuts.Buttons.FirstOrDefault(b => b.Id == actionParameter) is { } button)
             {
                 plugin.SendKeys(button.Keys);
@@ -38,7 +38,7 @@ namespace Loupedeck.AffinityPlugin
 
         protected override Boolean OnLoad()
         {
-            var plugin = (AffinityPlugin)this.Plugin;
+            var plugin = (DialcraftPlugin)this.Plugin;
             plugin.EnsureUserFiles();
             foreach (var dial in plugin.Shortcuts.Dials)
             {
@@ -50,7 +50,7 @@ namespace Loupedeck.AffinityPlugin
 
         protected override void ApplyAdjustment(String actionParameter, Int32 diff)
         {
-            var plugin = (AffinityPlugin)this.Plugin;
+            var plugin = (DialcraftPlugin)this.Plugin;
             if (plugin.Shortcuts.Dials.FirstOrDefault(d => d.Id == actionParameter) is { } dial)
             {
                 for (var i = 0; i < Math.Abs(diff); i++)

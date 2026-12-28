@@ -1,4 +1,4 @@
-namespace Loupedeck.AffinityPlugin
+namespace Loupedeck.DialcraftPlugin
 {
     using System;
     using System.Diagnostics;
@@ -14,7 +14,7 @@ namespace Loupedeck.AffinityPlugin
 
         protected override void RunCommand(String actionParameter)
         {
-            var plugin = (AffinityPlugin)this.Plugin;
+            var plugin = (DialcraftPlugin)this.Plugin;
             using var process = Process.Start(new ProcessStartInfo(Path.GetDirectoryName(plugin.ScriptsDirectory)) { UseShellExecute = true });
         }
     }

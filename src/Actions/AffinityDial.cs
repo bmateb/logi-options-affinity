@@ -1,4 +1,4 @@
-namespace Loupedeck.AffinityPlugin
+namespace Loupedeck.DialcraftPlugin
 {
     using System;
     using System.Collections.Concurrent;
@@ -35,7 +35,7 @@ namespace Loupedeck.AffinityPlugin
             actionParameter != null && this._values.TryGetValue(actionParameter, out var value) ? value : null;
 
         private Task RunAsync(String dial, String script) =>
-            ((AffinityPlugin)this.Plugin).TryRunAsync(script, output =>
+            ((DialcraftPlugin)this.Plugin).TryRunAsync(script, output =>
             {
                 if (ScriptLibrary.ReadAnswer(output) is { } value)
                 {

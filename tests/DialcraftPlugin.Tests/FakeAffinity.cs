@@ -1,4 +1,4 @@
-namespace Loupedeck.AffinityPlugin.Tests;
+namespace Loupedeck.DialcraftPlugin.Tests;
 
 using System.Collections.Concurrent;
 using System.Net;

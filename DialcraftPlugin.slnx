@@ -3,6 +3,6 @@
     <File Path=".vscode/launch.json" />
     <File Path=".vscode/tasks.json" />
   </Folder>
-  <Project Path="src/AffinityPlugin.csproj" />
-  <Project Path="tests/AffinityPlugin.Tests/AffinityPlugin.Tests.csproj" />
+  <Project Path="src/DialcraftPlugin.csproj" />
+  <Project Path="tests/DialcraftPlugin.Tests/DialcraftPlugin.Tests.csproj" />
 </Solution>

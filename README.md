@@ -1,4 +1,4 @@
-# Affinity for MX Creative Console
+# Dialcraft for Affinity
 
 A Logi Options+ plugin that controls [Affinity](https://www.affinity.studio) (version 3, "Affinity by Canva") from the MX Creative Console and other Logitech devices that support Logi Actions.
 
@@ -8,12 +8,12 @@ Most actions run inside Affinity through its built-in scripting, so dials change
 
 ## Set up
 
-You need Affinity 3.3.3 or newer and Logi Options+ with Logi Plugin Service 6.4 or newer.
+You need a Mac, Affinity 3.3.3 or newer, and Logi Options+ with Logi Plugin Service 6.4 or newer.
 
 1. In Affinity, open **Settings > Model Context Protocol** and turn on **Enable Affinity MCP**. This lets programs on your computer run scripts in Affinity.
 2. Quit Affinity and open it again.
-3. Double-click `Affinity.lplug4` to install the plugin, or [build it](#build).
-4. In Options+, select your console and assign actions from **Affinity**. The profile comes up whenever Affinity is in front.
+3. Double-click `Dialcraft.lplug4` to install the plugin, or [build it](#build).
+4. In Options+, select your console and assign actions from **Dialcraft for Affinity**. The profile comes up whenever Affinity is in front.
 
 ## Actions
 
@@ -47,7 +47,7 @@ Pressing a layer or adjustment dial resets its value. Adjustment dials edit the 
 
 Assign **Open My Files** to a button and press it to open your folder.
 
-**Shortcuts.** Edit `shortcuts.json` if you changed Affinity's shortcuts, or to add more buttons and dials. `Mod` is Command on a Mac and Ctrl on Windows.
+**Shortcuts.** Edit `shortcuts.json` if you changed Affinity's shortcuts, or to add more buttons and dials. `Mod` is the Command key.
 
 ```json
 { "id": "gradientTool", "name": "Gradient Tool", "group": "Tools", "keys": "G" }
@@ -78,7 +78,8 @@ New files and changes to `shortcuts.json` show up after **Options+ settings > Re
 
 ## Not confirmed yet
 
-- The Windows process name (`Affinity`). If the profile does not come up on its own, check the name in Task Manager and change `src/AffinityApplication.cs`. The Mac App Store version may need a different bundle name too.
+- The app ID of the Mac App Store version. If the profile does not come up on its own, run `osascript -e 'id of app "Affinity"'` and compare it with `src/DialcraftApplication.cs`.
+- Windows. The code is written for it, but the package is for Mac only until it has been tested there.
 - The default keys in `shortcuts.json` against Affinity 3.
 - How smooth dials feel on large documents.
 
@@ -94,16 +95,18 @@ On Windows and macOS this also registers the build with Logi Plugin Service, so 
 
 ```bash
 dotnet tool install --global LogiPluginTool
-logiplugintool pack ./bin/Release ./Affinity.lplug4
+logiplugintool pack ./bin/Release ./Dialcraft.lplug4
 ```
 
 Run the tests:
 
 ```bash
-dotnet test tests/AffinityPlugin.Tests
+dotnet test tests/DialcraftPlugin.Tests
 node --test tests/affinity.test.mjs
 ```
 
 Scripted actions live in `src/Resources/affinity.js` and are listed in `src/Affinity/Catalog.cs`; add to both.
 
-This project is not affiliated with Canva or Logitech.
+Texts for the Logi Marketplace listing are in [marketplace](marketplace/listing.md).
+
+Dialcraft is an independent project. It is not made or endorsed by Canva or Logitech. Affinity is a trademark of its owner.

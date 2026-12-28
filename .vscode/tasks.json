@@ -18,21 +18,21 @@
     {
       "label": "Package Plugin",
       "type": "shell",
-      "command": "logiplugintool pack ./bin/Release ./Affinity.lplug4",
+      "command": "logiplugintool pack ./bin/Release ./Dialcraft.lplug4",
       "group": "none",
       "problemMatcher": []
     },
     {
       "label": "Install Plugin",
       "type": "shell",
-      "command": "logiplugintool install ./Affinity.lplug4",
+      "command": "logiplugintool install ./Dialcraft.lplug4",
       "group": "none",
       "problemMatcher": []
     },
     {
       "label": "Uninstall Plugin",
       "type": "shell",
-      "command": "logiplugintool uninstall Affinity",
+      "command": "logiplugintool uninstall Dialcraft",
       "group": "none",
       "problemMatcher": []
     }
