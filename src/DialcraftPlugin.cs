@@ -2,10 +2,14 @@ namespace Loupedeck.DialcraftPlugin
 {
     using System;
     using System.IO;
+    using System.Security.Cryptography;
     using System.Threading.Tasks;
 
     public class DialcraftPlugin : Plugin
     {
+        // The shortcuts.json that version 0.2.0 wrote. It holds only old defaults, so it is safe to replace.
+        private const String UneditedOldShortcuts = "2f42d5813dbccba80b3d5b2ae519bcad0c8b9e4f101d1c24eef8d071d7328d7d";
+
         private AffinityClient _client;
 
         public DialcraftPlugin() => PluginLog.Init(this.Log);
@@ -18,8 +22,14 @@ namespace Loupedeck.DialcraftPlugin
         /// <summary>The user's shortcuts. Set before any action loads.</summary>
         public Shortcuts Shortcuts { get; private set; }
 
+        /// <summary>The colours of the keys.</summary>
+        public KeyColours Colours { get; private set; } = new();
+
         /// <summary>Folder with the user's own scripts.</summary>
         public String ScriptsDirectory { get; private set; }
+
+        /// <summary>Folder with the user's own icons: "id.svg" or "id.png".</summary>
+        public String IconsDirectory { get; private set; }
 
         public override void Load()
         {
@@ -39,23 +49,41 @@ namespace Loupedeck.DialcraftPlugin
 
             var folder = this.GetPluginDataDirectory();
             this.ScriptsDirectory = Path.Combine(folder, "scripts");
+            this.IconsDirectory = Path.Combine(folder, "icons");
             Directory.CreateDirectory(this.ScriptsDirectory);
+            Directory.CreateDirectory(this.IconsDirectory);
 
             var file = Path.Combine(folder, "shortcuts.json");
-            if (!File.Exists(file))
-            {
-                File.WriteAllText(file, Shortcuts.DefaultJson());
-            }
-
             try
             {
-                this.Shortcuts = Shortcuts.Parse(File.ReadAllText(file));
+                if (!File.Exists(file) || Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file))) == UneditedOldShortcuts)
+                {
+                    File.WriteAllText(file, Shortcuts.UserFileTemplate);
+                }
+
+                this.Shortcuts = Shortcuts.Defaults.With(File.ReadAllText(file));
             }
             catch (Exception ex)
             {
                 PluginLog.Error(ex, $"Could not read {file}");
                 this.OnPluginStatusChanged(Loupedeck.PluginStatus.Warning, $"Using the default shortcuts. There is a mistake in {file}: {ex.Message}");
-                this.Shortcuts = Shortcuts.Parse(Shortcuts.DefaultJson());
+                this.Shortcuts = Shortcuts.Defaults;
+            }
+
+            var coloursFile = Path.Combine(folder, "colours.json");
+            try
+            {
+                if (!File.Exists(coloursFile))
+                {
+                    File.WriteAllText(coloursFile, KeyColours.UserFileTemplate);
+                }
+
+                this.Colours = KeyColours.Parse(File.ReadAllText(coloursFile));
+            }
+            catch (Exception ex)
+            {
+                PluginLog.Error(ex, $"Could not read {coloursFile}");
+                this.OnPluginStatusChanged(Loupedeck.PluginStatus.Warning, $"Using the default colours. There is a mistake in {coloursFile}: {ex.Message}");
             }
 
             PluginLog.Info($"User files are in {folder}");
@@ -79,6 +107,8 @@ namespace Loupedeck.DialcraftPlugin
                 return false;
             }
         }
+
+        internal void RunCatalogCommand(String id) => _ = this.TryRunAsync(ScriptLibrary.Command(id), output => ScriptLibrary.ReadAnswer(output));
 
         internal void SendKeys(String keys)
         {

@@ -79,10 +79,14 @@ const onSelection = factory => () => {
   apply(doc, DocumentCommand[factory](doc.selection));
 };
 
-// ---- Adjustment layers ----------------------------------------------------------------------------
+// Runs a DocumentCommand factory with fixed arguments and no selection.
+const onDocument = (factory, ...args) => () => apply(currentDocument(), DocumentCommand[factory](...args));
 
-const isAdjustment = (node, stem) => node.constructor.name === `${stem}AdjustmentRasterNode`;
-const isAnyAdjustment = node => /AdjustmentRasterNode$/.test(node.constructor.name);
+// ---- Adjustment and live filter layers ------------------------------------------------------------
+
+// A stem is a full name such as "ExposureAdjustment" or "ClarityFilter".
+const isAdjustment = (node, stem) => node.constructor.name === `${stem}RasterNode`;
+const isAnyAdjustment = node => /(Adjustment|Filter)RasterNode$/.test(node.constructor.name);
 
 // The adjustment a dial should edit: the selected one, else one on the selected layer (or beside the
 // selected adjustment), else, with nothing selected, the topmost one in the document.
@@ -105,11 +109,22 @@ function findAdjustment(doc, stem) {
 
 // Simple adjustments and all of their fields.
 const FIELDS = {
-  Exposure: ['exposure'],
-  BrightnessContrast: ['brightness', 'contrast', 'isLinear'],
-  ShadowsHighlights: ['shadows', 'highlights'],
-  WhiteBalance: ['whiteBalance', 'tint'],
-  Vibrance: ['vibrance', 'saturation'],
+  ExposureAdjustment: ['exposure'],
+  BrightnessContrastAdjustment: ['brightness', 'contrast', 'isLinear'],
+  ShadowsHighlightsAdjustment: ['shadows', 'highlights'],
+  WhiteBalanceAdjustment: ['whiteBalance', 'tint'],
+  VibranceAdjustment: ['vibrance', 'saturation'],
+  GaussianBlurFilter: ['radius'],
+  ClarityFilter: ['strength'],
+  UnsharpMaskFilter: ['radius', 'factor', 'threshold'],
+  VignetteFilter: ['exposure', 'hardness', 'shape', 'scale'],
+  AddNoiseFilter: ['intensity', 'noiseType', 'isMonochromatic'],
+};
+
+// Values a new layer needs before its dial has a visible effect.
+const STARTING_VALUES = {
+  UnsharpMaskFilter: { radius: 2 },
+  VignetteFilter: { hardness: 0.5, shape: 1, scale: 1 },
 };
 
 // Parameters to edit. The SDK has no way to clone them, so simple ones are copied field by field; Levels
@@ -118,10 +133,12 @@ function editableParameters(stem, existing) {
   if (existing && !FIELDS[stem]) {
     return existing.parameters;
   }
-  const parameters = nodes[`${stem}AdjustmentParameters`].create();
+  const parameters = nodes[`${stem}Parameters`].create();
   if (existing) {
     const current = existing.parameters;
     for (const key of FIELDS[stem]) parameters[key] = current[key];
+  } else {
+    for (const [key, value] of Object.entries(STARTING_VALUES[stem] || {})) parameters[key] = value;
   }
   return parameters;
 }
@@ -135,10 +152,10 @@ function adjustmentDial({ stem, field, step, min, max, format = signedPercent, n
     target.object[target.key] = value;
 
     if (existing) {
-      apply(doc, DocumentCommand[`createSet${stem}AdjustmentParameters`](Selection.create(doc, existing), parameters));
+      apply(doc, DocumentCommand[`createSet${stem}Parameters`](Selection.create(doc, existing), parameters));
     } else {
-      const definition = nodes[`${stem}AdjustmentRasterNodeDefinition`];
-      const created = stem === 'Levels' ? definition.create(parameters, doc.colourProfile.colourSpace) : definition.create(parameters);
+      const definition = nodes[`${stem}RasterNodeDefinition`];
+      const created = stem === 'LevelsAdjustment' ? definition.create(parameters, doc.colourProfile.colourSpace) : definition.create(parameters);
       doc.addNode(created, host, NodeChildType.Main);
     }
     return format(value);
@@ -152,6 +169,17 @@ function adjustmentDial({ stem, field, step, min, max, format = signedPercent, n
     },
   };
 }
+
+// Adds an adjustment or live filter with Affinity's own starting values, to be edited in Affinity.
+const addLayer = stem => () => {
+  const doc = currentDocument();
+  const definition = nodes[`${stem}RasterNodeDefinition`];
+  const selected = doc.selection.firstNode;
+  // On top of a selected adjustment means beside it, not inside it.
+  const host = selected && isAnyAdjustment(selected) ? (selected.parent && !selected.parent.isSpreadNode ? selected.parent : null) : selected;
+  const created = stem === 'InvertAdjustment' ? definition.create() : definition.createDefault(doc);
+  doc.addNode(created, host || null, NodeChildType.Main);
+};
 
 const own = key => parameters => ({ object: parameters, key });
 const simple = (stem, key, min = -1, max = 1) => adjustmentDial({ stem, field: own(key), step: 0.01, min, max });
@@ -233,32 +261,57 @@ const dials = {
   },
 
   exposure: adjustmentDial({
-    stem: 'Exposure', field: own('exposure'), step: 0.05, min: -20, max: 20,
+    stem: 'ExposureAdjustment', field: own('exposure'), step: 0.05, min: -20, max: 20,
     format: value => `${value > 0 ? '+' : ''}${value.toFixed(2)}`,
   }),
-  brightness: simple('BrightnessContrast', 'brightness'),
-  contrast: simple('BrightnessContrast', 'contrast'),
-  shadows: simple('ShadowsHighlights', 'shadows', -2, 2),
-  highlights: simple('ShadowsHighlights', 'highlights', -2, 2),
-  temperature: simple('WhiteBalance', 'whiteBalance'),
-  tint: simple('WhiteBalance', 'tint'),
-  vibrance: simple('Vibrance', 'vibrance'),
-  saturation: simple('Vibrance', 'saturation'),
+  brightness: simple('BrightnessContrastAdjustment', 'brightness'),
+  contrast: simple('BrightnessContrastAdjustment', 'contrast'),
+  shadows: simple('ShadowsHighlightsAdjustment', 'shadows', -2, 2),
+  highlights: simple('ShadowsHighlightsAdjustment', 'highlights', -2, 2),
+  temperature: simple('WhiteBalanceAdjustment', 'whiteBalance'),
+  tint: simple('WhiteBalanceAdjustment', 'tint'),
+  vibrance: simple('VibranceAdjustment', 'vibrance'),
+  saturation: simple('VibranceAdjustment', 'saturation'),
   hue: adjustmentDial({
-    stem: 'HSLShift', field: p => ({ object: p.masterParameters, key: 'hueShift' }),
+    stem: 'HSLShiftAdjustment', field: p => ({ object: p.masterParameters, key: 'hueShift' }),
     step: Math.PI / 180, min: -Math.PI, max: Math.PI, format: degrees,
   }),
   levelsBlack: adjustmentDial({
-    stem: 'Levels', field: p => ({ object: p.masterParameters, key: 'blackLevel' }), step: 0.01, min: 0, max: 1, format: percent,
+    stem: 'LevelsAdjustment', field: p => ({ object: p.masterParameters, key: 'blackLevel' }), step: 0.01, min: 0, max: 1, format: percent,
   }),
   levelsWhite: adjustmentDial({
-    stem: 'Levels', field: p => ({ object: p.masterParameters, key: 'whiteLevel' }), step: 0.01, min: 0, max: 1, format: percent, neutral: 1,
+    stem: 'LevelsAdjustment', field: p => ({ object: p.masterParameters, key: 'whiteLevel' }), step: 0.01, min: 0, max: 1, format: percent, neutral: 1,
   }),
   levelsGamma: adjustmentDial({
-    stem: 'Levels', field: p => ({ object: p.masterParameters, key: 'gamma' }), step: 0.01, min: 0.01, max: 2,
+    stem: 'LevelsAdjustment', field: p => ({ object: p.masterParameters, key: 'gamma' }), step: 0.01, min: 0.01, max: 2,
     format: value => value.toFixed(2), neutral: 1,
   }),
+
+  gaussianBlur: adjustmentDial({
+    stem: 'GaussianBlurFilter', field: own('radius'), step: 0.5, min: 0, max: 1024, format: value => `${value.toFixed(1)} px`,
+  }),
+  clarity: simple('ClarityFilter', 'strength'),
+  sharpen: adjustmentDial({ stem: 'UnsharpMaskFilter', field: own('factor'), step: 0.05, min: 0, max: 4, format: value => value.toFixed(2) }),
+  vignette: adjustmentDial({ stem: 'VignetteFilter', field: own('exposure'), step: 0.05, min: -4, max: 4, format: value => value.toFixed(2) }),
+  noise: adjustmentDial({ stem: 'AddNoiseFilter', field: own('intensity'), step: 0.01, min: 0, max: 1, format: percent }),
+
+  growSelection: {
+    turn: ticks => {
+      apply(currentDocument(), DocumentCommand.createGrowShrinkRasterSelection(ticks, true));
+      return `${ticks > 0 ? '+' : ''}${ticks} px`;
+    },
+  },
+  page: { turn: ticks => goToSpread(index => index + ticks) },
 };
+
+function goToSpread(choose) {
+  const doc = currentDocument();
+  const spreads = [...doc.spreads];
+  const current = spreads.findIndex(spread => NodeApi.isSameNode(spread.handle, doc.currentSpread.handle));
+  const index = clamp(choose(Math.max(current, 0)), 0, spreads.length - 1);
+  if (index !== current) apply(doc, DocumentCommand.createSetCurrentSpread(spreads[index]));
+  return `${index + 1} / ${spreads.length}`;
+}
 
 // ---- Buttons --------------------------------------------------------------------------------------
 
@@ -271,6 +324,16 @@ function reorder(forward) {
     const where = forward ? NodeMoveType.After : NodeMoveType.Before;
     apply(doc, DocumentCommand.createMoveNodes(doc.selection, neighbour, where, NodeChildType.Main));
   }
+}
+
+// Moves the selected layers in front of or behind all their neighbours.
+function moveToEnd(front) {
+  const doc = currentDocument();
+  let end = selectedNodes(doc)[0];
+  const next = node => (front ? node.nextSibling : node.previousSibling);
+  if (!next(end)) return;
+  while (next(end)) end = next(end);
+  apply(doc, DocumentCommand.createMoveNodes(doc.selection, end, front ? NodeMoveType.After : NodeMoveType.Before, NodeChildType.Main));
 }
 
 function align(horizontal, vertical) {
@@ -293,7 +356,48 @@ const rasterAuto = method => () => {
   doc[method](Selection.create(doc, selectedNodes(doc)[0]));
 };
 
+const setBlend = name => () => {
+  const doc = currentDocument();
+  selectedNodes(doc);
+  apply(doc, DocumentCommand.createSetBlendMode(doc.selection, BlendMode[name]));
+};
+
+const strokeAlignment = name => () => {
+  const { StrokeAlignment } = require('/linestyle.js');
+  const doc = currentDocument();
+  selectedNodes(doc);
+  doc.setStrokeAlignment(StrokeAlignment[name], doc.selection);
+};
+
+// Runs a Document method on the first selected layer.
+const onLayer = (method, ...args) => () => {
+  const doc = currentDocument();
+  doc[method](Selection.create(doc, selectedNodes(doc)[0]), ...args);
+};
+
+// Canva's photo tools find the layer themselves, and need exactly one.
+const photoTool = method => () => {
+  const doc = currentDocument();
+  if (selectedNodes(doc).length > 1) fail('Select just one layer.');
+  doc[method]();
+};
+
+const ADJUSTMENTS = ['Levels', 'Curves', 'Exposure', 'BrightnessContrast', 'ShadowsHighlights', 'HSLShift', 'Vibrance', 'WhiteBalance',
+  'ColourBalance', 'SelectiveColour', 'BlackAndWhite', 'Recolour', 'SplitToning', 'Posterise', 'Threshold', 'Invert', 'Normals',
+  'ToneCompression', 'ToneStretch'];
+const FILTERS = ['GaussianBlur', 'BoxBlur', 'MotionBlur', 'RadialBlur', 'LensBlur', 'FieldBlur', 'DepthOfField', 'BilateralBlur',
+  'MedianBlur', 'MaximumBlur', 'MinimumBlur', 'DiffuseGlow', 'Bloom', 'UnsharpMask', 'Clarity', 'HighPass', 'Denoise', 'AddNoise',
+  'Diffuse', 'DustAndScratch', 'Defringe', 'Ripple', 'Twirl', 'Spherical', 'PinchPunch', 'Pixelate', 'Halftone', 'Voronoi', 'Vignette',
+  'ShadowsHighlights'];
+const BLEND_MODES = ['Normal', 'Darken', 'Multiply', 'ColourBurn', 'LinearBurn', 'Lighten', 'Screen', 'ColourDodge', 'Add', 'Overlay',
+  'SoftLight', 'HardLight', 'VividLight', 'LinearLight', 'PinLight', 'HardMix', 'Difference', 'Exclusion', 'Hue', 'Saturation', 'Colour',
+  'Luminosity', 'Pigment'];
+
 const commands = {
+  ...Object.fromEntries(ADJUSTMENTS.map(name => [`adjust${name}`, addLayer(`${name}Adjustment`)])),
+  ...Object.fromEntries(FILTERS.map(name => [`filter${name}`, addLayer(`${name}Filter`)])),
+  ...Object.fromEntries(BLEND_MODES.map(name => [`blend${name}`, setBlend(name)])),
+
   undo: () => { const doc = currentDocument(); if (doc.canUndo) doc.undo(); },
   redo: () => { const doc = currentDocument(); if (doc.canRedo) doc.redo(); },
   snapshot: () => {
@@ -332,11 +436,36 @@ const commands = {
   },
   mergeVisible: () => currentDocument().mergeVisible(),
   mergeDown: () => currentDocument().mergeDown(),
+  mergeSelected: () => {
+    const doc = currentDocument();
+    selectedNodes(doc);
+    apply(doc, DocumentCommand.createMergeSelected());
+  },
+  flatten: onDocument('createFlatten'),
+  rasterise: () => {
+    const doc = currentDocument();
+    selectedNodes(doc);
+    apply(doc, DocumentCommand.createRasteriseObjects(doc.selection, false, false));
+  },
+  deleteLayer: () => {
+    const doc = currentDocument();
+    selectedNodes(doc);
+    // true: delete the layer itself, not just the pixels inside a pixel selection.
+    apply(doc, DocumentCommand.createDeleteSelection(doc.selection, true));
+  },
+  selectAllLayers: onDocument('createSelectAll', false),
+  showAll: onDocument('createShowAll'),
+  unlockAll: onDocument('createUnlockAll'),
+  ungroupAll: onSelection('createUngroupAllNodes'),
+  bringToFront: () => moveToEnd(true),
+  sendToBack: () => moveToEnd(false),
 
   flipHorizontal: () => transformAroundCentre(Transform.createScale(-1, 1)),
   flipVertical: () => transformAroundCentre(Transform.createScale(1, -1)),
   rotateLeft: () => transformAroundCentre(Transform.createRotate(-Math.PI / 2)),
   rotateRight: () => transformAroundCentre(Transform.createRotate(Math.PI / 2)),
+  flipCanvasHorizontal: onDocument('createFlipCanvas', true),
+  flipCanvasVertical: onDocument('createFlipCanvas', false),
   alignLeft: () => align('Min', null),
   alignCentre: () => align('Mid', null),
   alignRight: () => align('Max', null),
@@ -354,6 +483,53 @@ const commands = {
     doc.divideShapes(doc.selection, true);
   },
   convertToCurves: onSelection('createConvertToCurves'),
+  joinCurves: () => {
+    const doc = currentDocument();
+    selectedNodes(doc);
+    apply(doc, DocumentCommand.createJoinCurves(doc.selection, false));
+  },
+  breakCurves: onSelection('createBreakCurves'),
+  smoothCurves: onSelection('createSmoothCurves'),
+  reverseCurves: onSelection('createReverseCurves'),
+  mergeCurves: onSelection('createMergeCurves'),
+  separateCurves: onSelection('createSeparateCurves'),
+  strokeInside: strokeAlignment('Inside'),
+  strokeCentre: strokeAlignment('Centre'),
+  strokeOutside: strokeAlignment('Outside'),
+
+  pixelsAll: onDocument('createRasterSelectAll'),
+  pixelsDeselect: onDocument('createRasterDeselect'),
+  pixelsReselect: onDocument('createRasterReselect'),
+  pixelsInvert: onDocument('createRasterInvertSelection'),
+  pixelsFromLayer: () => {
+    const { RasterSelectionLogicalOperation } = require('/commands.js');
+    const doc = currentDocument();
+    doc.setRasterSelectionFromObject(selectedNodes(doc)[0], false, RasterSelectionLogicalOperation.New);
+  },
+  pixelsFeather: onDocument('createFeatherRasterSelection', 5),
+  pixelsSmooth: onDocument('createSmoothRasterSelection', 5),
+  pixelsReds: onDocument('createRasterSelectReds'),
+  pixelsGreens: onDocument('createRasterSelectGreens'),
+  pixelsBlues: onDocument('createRasterSelectBlues'),
+  pixelsShadows: onDocument('createRasterSelectShadows'),
+  pixelsMidtones: onDocument('createRasterSelectMidtones'),
+  pixelsHighlights: onDocument('createRasterSelectHighlights'),
+  pixelsTransparent: onDocument('createRasterSelectTransparent'),
+  pixelsOpaque: onDocument('createRasterSelectOpaque'),
+
+  selectSubject: photoTool('selectSubject'),
+  removeBackground: photoTool('removeBackground'),
+  colourise: photoTool('colourise'),
+  reduceNoise: onLayer('rasterMLDenoise', 0.5, 0.5),
+  reduceShake: onLayer('rasterMotionBlurReduction', 0.5),
+  edgeDetect: onSelection('createRasterEdgeDetect'),
+
+  previousPage: () => { goToSpread(index => index - 1); },
+  nextPage: () => { goToSpread(index => index + 1); },
+
+  macroRecord: onDocument('createStartRecordingMacro'),
+  macroStop: onDocument('createStopRecordingMacro'),
+  macroPlay: onDocument('createReplayMacro'),
 
   autoLevels: rasterAuto('rasterAutoLevels'),
   autoContrast: rasterAuto('rasterAutoContrast'),

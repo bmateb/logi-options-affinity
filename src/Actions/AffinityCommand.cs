@@ -14,6 +14,11 @@ namespace Loupedeck.DialcraftPlugin
         }
 
         protected override void RunCommand(String actionParameter) =>
-            _ = ((DialcraftPlugin)this.Plugin).TryRunAsync(ScriptLibrary.Command(actionParameter), output => ScriptLibrary.ReadAnswer(output));
+            ((DialcraftPlugin)this.Plugin).RunCatalogCommand(actionParameter);
+
+        protected override BitmapImage GetCommandImage(String actionParameter, PluginImageSize imageSize) =>
+            this.TryGetParameter(actionParameter, out var parameter)
+                ? KeyImages.Draw((DialcraftPlugin)this.Plugin, this.GetType(), actionParameter, parameter.DisplayName, parameter.GroupName, imageSize)
+                : null;
     }
 }

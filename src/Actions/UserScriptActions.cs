@@ -12,13 +12,18 @@ namespace Loupedeck.DialcraftPlugin
         {
             foreach (var name in UserScripts.List((DialcraftPlugin)this.Plugin, dials: false))
             {
-                this.AddParameter(name, Path.GetFileNameWithoutExtension(name), "My Scripts");
+                this.AddParameter(name, UserScripts.DisplayName(name), "My Scripts");
             }
 
             return true;
         }
 
         protected override void RunCommand(String actionParameter) => _ = UserScripts.RunAsync((DialcraftPlugin)this.Plugin, actionParameter, 0);
+
+        protected override BitmapImage GetCommandImage(String actionParameter, PluginImageSize imageSize) =>
+            this.TryGetParameter(actionParameter, out var parameter)
+                ? KeyImages.Draw((DialcraftPlugin)this.Plugin, this.GetType(), actionParameter, parameter.DisplayName, parameter.GroupName, imageSize)
+                : null;
     }
 
     /// <summary>One dial for each "Name.dial.js" in the user's scripts folder.</summary>
@@ -46,6 +51,8 @@ namespace Loupedeck.DialcraftPlugin
     internal static class UserScripts
     {
         public const String DialSuffix = ".dial.js";
+
+        public static String DisplayName(String file) => Path.GetFileNameWithoutExtension(file);
 
         public static String[] List(DialcraftPlugin plugin, Boolean dials)
         {

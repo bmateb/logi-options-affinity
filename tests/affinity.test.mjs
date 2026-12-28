@@ -30,15 +30,32 @@ class Transform {
   at(x, y) { return [this.m[0] * x + this.m[1] * y + this.m[2], this.m[3] * x + this.m[4] * y + this.m[5]]; }
 }
 
-const STEMS = {
-  Exposure: () => ({ exposure: 0 }),
-  BrightnessContrast: () => ({ brightness: 0, contrast: 0, isLinear: false }),
-  ShadowsHighlights: () => ({ shadows: 0, highlights: 0 }),
-  WhiteBalance: () => ({ whiteBalance: 0, tint: 0 }),
-  Vibrance: () => ({ vibrance: 0, saturation: 0 }),
-  HSLShift: () => ({ masterParameters: { hueShift: 0 } }),
-  Levels: () => ({ masterParameters: { blackLevel: 0, whiteLevel: 1, gamma: 1 } }),
+// Layers whose parameters the dials read and write.
+const PARAMETERS = {
+  ExposureAdjustment: () => ({ exposure: 0 }),
+  BrightnessContrastAdjustment: () => ({ brightness: 0, contrast: 0, isLinear: false }),
+  ShadowsHighlightsAdjustment: () => ({ shadows: 0, highlights: 0 }),
+  WhiteBalanceAdjustment: () => ({ whiteBalance: 0, tint: 0 }),
+  VibranceAdjustment: () => ({ vibrance: 0, saturation: 0 }),
+  HSLShiftAdjustment: () => ({ masterParameters: { hueShift: 0 } }),
+  LevelsAdjustment: () => ({ masterParameters: { blackLevel: 0, whiteLevel: 1, gamma: 1 } }),
+  GaussianBlurFilter: () => ({ radius: 0 }),
+  ClarityFilter: () => ({ strength: 0 }),
+  UnsharpMaskFilter: () => ({ radius: 0, threshold: 0, factor: 0 }),
+  VignetteFilter: () => ({ exposure: 0, hardness: 0, shape: 0, scale: 0 }),
+  AddNoiseFilter: () => ({ intensity: 0, noiseType: 0, isMonochromatic: false }),
 };
+
+// Every adjustment and live filter in the SDK.
+const STEMS = [
+  ...['BlackAndWhite', 'BrightnessContrast', 'ColourBalance', 'Curves', 'Exposure', 'HSLShift', 'Invert', 'Levels', 'Normals', 'Posterise',
+    'Recolour', 'SelectiveColour', 'ShadowsHighlights', 'SplitToning', 'Threshold', 'ToneCompression', 'ToneStretch', 'Vibrance',
+    'WhiteBalance'].map(name => `${name}Adjustment`),
+  ...['AddNoise', 'BilateralBlur', 'Bloom', 'BoxBlur', 'Clarity', 'Defringe', 'Denoise', 'DepthOfField', 'Diffuse', 'DiffuseGlow',
+    'DustAndScratch', 'FieldBlur', 'GaussianBlur', 'Halftone', 'HighPass', 'LensBlur', 'MaximumBlur', 'MedianBlur', 'MinimumBlur',
+    'MotionBlur', 'PinchPunch', 'Pixelate', 'RadialBlur', 'Ripple', 'ShadowsHighlights', 'Spherical', 'Twirl', 'UnsharpMask', 'Vignette',
+    'Voronoi'].map(name => `${name}Filter`),
+];
 
 function affinity({ layers = 1, select = 0 } = {}) {
   const log = [];
@@ -55,7 +72,7 @@ function affinity({ layers = 1, select = 0 } = {}) {
     return strict('Node', Object.defineProperties(node, {}));
   };
 
-  const spread = { isSpreadNode: true, children: [] };
+  const spread = { isSpreadNode: true, children: [], handle: 'first' };
   for (let i = 0; i < layers; i++) spread.children.push(makeNode(spread));
   // Compare by the proxies stored in children.
   spread.children.forEach((n, i) => Object.defineProperties(n, {
@@ -69,53 +86,71 @@ function affinity({ layers = 1, select = 0 } = {}) {
     createSetOpacity: command('opacity', (s, v) => s.nodes.forEach(n => { n.state.opacity = v; })),
     createSetBlendMode: command('blendMode', (s, v) => s.nodes.forEach(n => { n.blendMode = v; })),
     createSetEditable: command('editable', (s, v) => s.nodes.forEach(n => { n.state.editable = v; })),
-    createTransform: command('transform'), createMoveNodes: command('moveNodes'), createAddDocumentSnapshot: command('snapshot'),
+    createTransform: command('transform'), createMoveNodes: command('moveNodes'),
+    createSetCurrentSpread: command('spread', s => { document.currentSpread = s; }), createAddDocumentSnapshot: command('snapshot'),
   };
-  for (const f of ['GroupNodes', 'UngroupNodes', 'BoolOpUnion', 'BoolOpSubtract', 'BoolOpIntersect', 'BoolOpXor', 'ConvertToCurves']) {
+  for (const f of ['GroupNodes', 'UngroupNodes', 'BoolOpUnion', 'BoolOpSubtract', 'BoolOpIntersect', 'BoolOpXor', 'ConvertToCurves',
+    'UngroupAllNodes', 'MergeSelected', 'Flatten', 'RasteriseObjects', 'DeleteSelection', 'SelectAll', 'ShowAll', 'UnlockAll', 'FlipCanvas',
+    'JoinCurves', 'BreakCurves', 'SmoothCurves', 'ReverseCurves', 'MergeCurves', 'SeparateCurves',
+    'RasterSelectAll', 'RasterDeselect', 'RasterReselect', 'RasterInvertSelection', 'FeatherRasterSelection', 'SmoothRasterSelection',
+    'GrowShrinkRasterSelection', 'RasterSelectReds', 'RasterSelectGreens', 'RasterSelectBlues', 'RasterSelectShadows',
+    'RasterSelectMidtones', 'RasterSelectHighlights', 'RasterSelectTransparent', 'RasterSelectOpaque', 'RasterEdgeDetect',
+    'StartRecordingMacro', 'StopRecordingMacro', 'ReplayMacro']) {
     DocumentCommand[`create${f}`] = command(f);
   }
 
   const nodeModule = {};
-  for (const [stem, defaults] of Object.entries(STEMS)) {
-    nodeModule[`${stem}AdjustmentParameters`] = { create: () => strict(`${stem}Parameters`, defaults()) };
-    nodeModule[`${stem}AdjustmentRasterNodeDefinition`] = {
-      create: (parameters, space) => {
-        if (stem === 'Levels') assert.equal(space, 'RGB');
-        return { stem, parameters };
+  for (const stem of STEMS) {
+    const parameters = () => strict(`${stem}Parameters`, PARAMETERS[stem]?.() ?? {});
+    nodeModule[`${stem}Parameters`] = { create: parameters };
+    nodeModule[`${stem}RasterNodeDefinition`] = strict(`${stem}RasterNodeDefinition`, {
+      create: (given, space) => {
+        if (stem === 'LevelsAdjustment') assert.equal(space, 'RGB');
+        return { stem, parameters: given };
       },
-    };
-    DocumentCommand[`createSet${stem}AdjustmentParameters`] = command(stem, (s, p) => { s.nodes[0].parameters = p; });
+      ...(stem !== 'InvertAdjustment' && {
+        createDefault: doc => { assert.equal(doc, Document.current); return { stem, parameters: parameters() }; },
+      }),
+    });
+    DocumentCommand[`createSet${stem}Parameters`] = command(stem, (s, p) => { s.nodes[0].parameters = p; });
   }
 
   const document = {
     selection: Selection.create(null, select === null ? [] : [spread.children[select]]),
+    spreads: [spread, { isSpreadNode: true, handle: 'second' }], currentSpread: spread,
     layers: spread.children, colourProfile: { colourSpace: 'RGB' }, canUndo: true, canRedo: false, undoDescription: 'Move',
     executeCommand: (c, preview) => { assert.equal(preview, false); log.push(c); c.run(); },
     addNode: (definition, host) => {
       const parent = host ?? spread;
-      const node = makeNode(parent, `${definition.stem}AdjustmentRasterNode`, { parameters: definition.parameters });
+      const node = makeNode(parent, `${definition.stem}RasterNode`, { parameters: definition.parameters });
       parent.children.push(node);
       document.selection = Selection.create(null, node);
       log.push({ name: 'addNode', args: [definition, host] });
     },
   };
   for (const m of ['undo', 'redo', 'setVisible', 'setLineWeight', 'divideShapes', 'addMask', 'addEmptyMask', 'mergeVisible', 'mergeDown',
-    'applyGroupTransform', 'rasterAutoLevels', 'rasterAutoContrast', 'rasterAutoColours', 'rasterAutoWhiteBalance']) {
+    'applyGroupTransform', 'rasterAutoLevels', 'rasterAutoContrast', 'rasterAutoColours', 'rasterAutoWhiteBalance',
+    'setStrokeAlignment', 'setRasterSelectionFromObject', 'selectSubject', 'removeBackground', 'colourise', 'rasterMLDenoise',
+    'rasterMotionBlurReduction']) {
     document[m] = (...args) => log.push({ name: m, args });
   }
 
   const Document = { current: strict('Document', document) };
   const modules = {
     '/document.js': { Document },
-    '/commands.js': { DocumentCommand: strict('DocumentCommand', DocumentCommand), NodeChildType: enumOf('Main', 'Enclosure'), NodeMoveType: enumOf('Before', 'After', 'Inside') },
+    '/commands.js': { DocumentCommand: strict('DocumentCommand', DocumentCommand), NodeChildType: enumOf('Main', 'Enclosure'), NodeMoveType: enumOf('Before', 'After', 'Inside'), RasterSelectionLogicalOperation: enumOf('New', 'Add', 'Subtract', 'Intersect') },
     '/geometry.js': { Transform }, '/selections.js': { Selection }, '/nodes.js': strict('nodes', nodeModule),
-    'affinity:common': { BlendMode: enumOf('Normal', 'Pigment', 'Darken', 'ColourBurn', 'Erase') },
+    'affinity:common': { BlendMode: strict('BlendMode', enumOf('Normal', 'Pigment', 'Darken', 'DarkerColour', 'Multiply', 'ColourBurn', 'LinearBurn',
+      'Lighten', 'LighterColour', 'Screen', 'ColourDodge', 'Add', 'Overlay', 'SoftLight', 'HardLight', 'VividLight', 'PinLight', 'LinearLight',
+      'HardMix', 'Difference', 'Exclusion', 'Subtract', 'Divide', 'Hue', 'Saturation', 'Luminosity', 'Colour', 'Average', 'Negation',
+      'Reflect', 'Glow', 'ContrastInvert', 'Erase')) },
+    '/linestyle.js': { StrokeAlignment: strict('StrokeAlignment', enumOf('Centre', 'Inside', 'Outside')) },
     'affinity:commands': {
       GroupTransformData: class {}, GroupTransformType: enumOf('None', 'Min', 'Mid', 'Max'),
       GroupTransformAnchor: enumOf('LogicalEdge', 'Spread', 'SpreadMargins', 'FirstSelected', 'LastSelected', 'Page', 'PageMargins'),
     },
     'affinity:dom': {
-      NodeApi: { getVisibilityInterface: n => n, getEditabilityInterface: n => n },
+      NodeApi: { isSameNode: (a, b) => a === b, getVisibilityInterface: n => n, getEditabilityInterface: n => n },
       VisibilityInterfaceApi: { getGlobalOpacity: n => n.state.opacity }, EditabilityInterfaceApi: { isEditable: n => n.state.editable },
       LineStyleInterfaceApi: { fromNode: n => n, getCurrentLineStyleDescriptor: n => n },
     },
@@ -210,4 +245,45 @@ test('layer dial moves up the panel when turned right and stops at the top', () 
   assert.equal(app.document.selection.firstNode, app.spread.children[1]);
   app.run('selectLayer', 9);
   assert.equal(app.document.selection.firstNode, app.spread.children[2]);
+});
+
+test('bring to front goes past every layer above, and does nothing at the top', () => {
+  const app = affinity({ layers: 4, select: 1 });
+  app.run('bringToFront');
+  assert.equal(app.log.at(-1).args[1], app.spread.children[3]);
+  const top = affinity({ layers: 4, select: 3 });
+  top.run('bringToFront');
+  assert.equal(top.log.length, 0);
+});
+
+test('page buttons stop at the first and last page', () => {
+  const app = affinity();
+  app.run('previousPage');
+  assert.equal(app.log.length, 0);
+  app.run('nextPage');
+  assert.equal(app.document.currentSpread.handle, 'second');
+  assert.equal(app.run('page', 5).value, '2 / 2');
+});
+
+test('added layers go on the selected layer, and beside a selected adjustment', () => {
+  const app = affinity();
+  const layer = app.document.selection.firstNode;
+  app.run('adjustCurves');
+  app.run('filterTwirl');
+  assert.deepEqual(layer.children.map(n => n.constructor.name), ['CurvesAdjustmentRasterNode', 'TwirlFilterRasterNode']);
+});
+
+test('photo tools want exactly one layer', () => {
+  const app = affinity({ layers: 2 });
+  app.document.selection = app.Selection.create(null, app.spread.children);
+  assert.deepEqual(app.run('removeBackground'), { error: 'Select just one layer.' });
+});
+
+test('a new vignette or sharpen layer starts with values that show', () => {
+  const app = affinity();
+  app.run('vignette', -4);
+  app.run('sharpen', 4);
+  const [vignette, sharpen] = app.document.layers[0].children;
+  assert.deepEqual({ ...vignette.parameters }, { exposure: -0.2, hardness: 0.5, shape: 1, scale: 1 });
+  assert.deepEqual({ ...sharpen.parameters }, { radius: 2, threshold: 0, factor: 0.2 });
 });

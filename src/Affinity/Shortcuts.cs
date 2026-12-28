@@ -3,6 +3,7 @@ namespace Loupedeck.DialcraftPlugin
     using System;
     using System.Collections.Generic;
     using System.IO;
+    using System.Linq;
     using System.Text.Json;
 
     public sealed record ShortcutButton(String Id, String Name, String Group, String Keys);
@@ -10,8 +11,8 @@ namespace Loupedeck.DialcraftPlugin
     public sealed record ShortcutDial(String Id, String Name, String Group, String Left, String Right);
 
     /// <summary>
-    /// Keyboard shortcuts for things scripts cannot reach: tools, brush size, zoom. They live in a file the
-    /// user can edit, because Affinity's own shortcuts can be changed.
+    /// Keyboard shortcuts for things scripts cannot reach: tools, brush size, zoom. The user can
+    /// change them in a file, because Affinity's own shortcuts can be changed too.
     /// </summary>
     public sealed record Shortcuts(IReadOnlyList<ShortcutButton> Buttons, IReadOnlyList<ShortcutDial> Dials)
     {
@@ -21,30 +22,54 @@ namespace Loupedeck.DialcraftPlugin
             AllowTrailingCommas = true,
         };
 
-        public static Shortcuts Parse(String json)
-        {
-            var parsed = JsonSerializer.Deserialize<Shortcuts>(json, Options);
-            var result = new Shortcuts(parsed?.Buttons ?? [], parsed?.Dials ?? []);
-
-            // Report a typo when the file is read, not when the key is pressed.
-            foreach (var button in result.Buttons)
-            {
-                Check(button.Id, button.Name, button.Keys);
-            }
-
-            foreach (var dial in result.Dials)
-            {
-                Check(dial.Id, dial.Name, dial.Left, dial.Right);
-            }
-
-            return result;
-        }
-
-        public static String DefaultJson()
+        private static readonly Lazy<Shortcuts> LazyDefaults = new(() =>
         {
             using var stream = typeof(Shortcuts).Assembly.GetManifestResourceStream("shortcuts.json");
             using var reader = new StreamReader(stream);
-            return reader.ReadToEnd();
+            return new Shortcuts([], []).With(reader.ReadToEnd());
+        });
+
+        /// <summary>Affinity's own shortcuts on macOS, from Resources/shortcuts.json.</summary>
+        public static Shortcuts Defaults => LazyDefaults.Value;
+
+        /// <summary>What a new user's shortcuts.json says.</summary>
+        public const String UserFileTemplate = """
+            {
+              // Affinity's default shortcuts are built in. List only your changes and additions here.
+              // Same "id": changes that button. New "id": adds one. Mod is the Command key.
+              // For example: { "id": "penTool", "keys": "Shift+P" }
+              //          or: { "id": "myExport", "name": "My Export", "keys": "Mod+Alt+9" }
+              "buttons": [
+              ],
+              // For example: { "id": "zoom", "left": "Mod+-", "right": "Mod+=" }
+              "dials": [
+              ]
+            }
+            """;
+
+        /// <summary>Applies a JSON file on top of these shortcuts. An entry with a known id only changes what it mentions.</summary>
+        public Shortcuts With(String json)
+        {
+            var changes = JsonSerializer.Deserialize<Shortcuts>(json, Options);
+
+            var buttons = this.Buttons.ToList();
+            foreach (var change in changes?.Buttons ?? [])
+            {
+                Merge(buttons, b => b.Id == change.Id, old => new ShortcutButton(
+                    change.Id, change.Name ?? old?.Name, change.Group ?? old?.Group ?? "My Shortcuts", change.Keys ?? old?.Keys));
+            }
+
+            var dials = this.Dials.ToList();
+            foreach (var change in changes?.Dials ?? [])
+            {
+                Merge(dials, d => d.Id == change.Id, old => new ShortcutDial(
+                    change.Id, change.Name ?? old?.Name, change.Group ?? old?.Group ?? "My Shortcuts", change.Left ?? old?.Left, change.Right ?? old?.Right));
+            }
+
+            // Report a typo when the file is read, not when the key is pressed.
+            buttons.ForEach(b => Check(b.Id, b.Name, b.Keys));
+            dials.ForEach(d => Check(d.Id, d.Name, d.Left, d.Right));
+            return new Shortcuts(buttons, dials);
         }
 
         /// <summary>Reads keys such as "V", "[" or "Mod+Shift+I". Mod is Command on macOS and Ctrl on Windows.</summary>
@@ -70,6 +95,9 @@ namespace Loupedeck.DialcraftPlugin
 
             var key = rest switch
             {
+                ";" => VirtualKeyCode.Oem1,
+                "'" => VirtualKeyCode.Oem7,
+                "\\" => VirtualKeyCode.Oem5,
                 "[" => VirtualKeyCode.Oem4,
                 "]" => VirtualKeyCode.Oem6,
                 "-" => VirtualKeyCode.Minus,
@@ -83,6 +111,19 @@ namespace Loupedeck.DialcraftPlugin
                 _ => throw new FormatException($"\"{rest}\" in \"{keys}\" is not a key this plugin knows."),
             };
             return (key, modifiers);
+        }
+
+        private static void Merge<T>(List<T> items, Predicate<T> isSame, Func<T, T> merge)
+        {
+            var index = items.FindIndex(isSame);
+            if (index < 0)
+            {
+                items.Add(merge(default));
+            }
+            else
+            {
+                items[index] = merge(items[index]);
+            }
         }
 
         private static void Check(String id, String name, params String[] keys)

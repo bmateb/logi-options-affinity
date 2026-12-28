@@ -27,8 +27,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="DialcraftPlugin.Tests" />
     <EmbeddedResource Include="Resources\affinity.js" LogicalName="affinity.js" />
     <EmbeddedResource Include="Resources\shortcuts.json" LogicalName="shortcuts.json" />
+    <!-- Options+ shows these in its action list; the plugin also draws keys with them. -->
+    <EmbeddedResource Include="package\actionsymbols\*.svg" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
   <Target Name="CopyPackage" AfterTargets="PostBuildEvent">
