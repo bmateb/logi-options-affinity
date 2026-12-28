@@ -193,7 +193,7 @@ namespace Loupedeck.DialcraftPlugin
             new("removeBackground", "Remove Background", "Photo Tools"),
             new("colourise", "Colourise", "Photo Tools"),
             new("reduceNoise", "Reduce Noise", "Photo Tools"),
-            new("reduceShake", "Reduce Camera Shake", "Photo Tools"),
+            new("reduceShake", "Reduce Shake", "Photo Tools"),
             new("edgeDetect", "Detect Edges", "Photo Tools"),
             new("previousPage", "Previous Page", "Pages"),
             new("nextPage", "Next Page", "Pages"),

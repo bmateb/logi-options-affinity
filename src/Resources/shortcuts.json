@@ -63,7 +63,7 @@
     { "id": "pasteInside", "name": "Paste Inside", "group": "Clipboard", "keys": "Mod+Alt+V" },
     { "id": "pasteWithoutFormat", "name": "Paste without Format", "group": "Clipboard", "keys": "Mod+Alt+Shift+V" },
     { "id": "newPixelLayer", "name": "New Pixel Layer", "group": "Layer", "keys": "Mod+Shift+N" },
-    { "id": "newContainerLayer", "name": "New Container Layer", "group": "Layer", "keys": "Mod+Alt+L" },
+    { "id": "newContainerLayer", "name": "New Container", "group": "Layer", "keys": "Mod+Alt+L" },
     { "id": "clippingMask", "name": "Clipping Mask", "group": "Layer", "keys": "Shift+C" },
     { "id": "renameLayer", "name": "Rename Layer", "group": "Layer", "keys": "Mod+Shift+R" },
     { "id": "moveInside", "name": "Move Inside", "group": "Layer", "keys": "Mod+Alt+G" },

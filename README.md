@@ -132,7 +132,7 @@ dotnet test tests/DialcraftPlugin.Tests
 node --test tests/affinity.test.mjs
 ```
 
-Scripted actions live in `src/Resources/affinity.js` and are listed in `src/Affinity/Catalog.cs`; add to both. Icons are chosen in `tools/icons.json` and written by `tools/icons.mjs`.
+Scripted actions live in `src/Resources/affinity.js` and are listed in `src/Affinity/Catalog.cs`; add to both. Icons are chosen in `tools/icons.json` and written by `tools/icons.mjs`. The plugin icon is drawn in `tools/plugin-icon.svg`.
 
 Texts for the Logi Marketplace listing are in [marketplace](marketplace/listing.md).
 

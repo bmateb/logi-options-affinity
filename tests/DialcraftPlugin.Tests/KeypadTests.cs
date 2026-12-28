@@ -35,7 +35,7 @@ public class KeypadTests
         var background = SkiaSharp.SKColor.Parse("#02d1e8");
         for (var x = 1; x < size - 1; x++)
         {
-            Assert.All(new[] { 1, size * 66 / 100, size * 80 / 100, size - 2 }, y => Assert.Equal(background, pixels.GetPixel(x, y)));
+            Assert.All(new[] { 1, size * 60 / 100, size * 80 / 100, size - 2 }, y => Assert.Equal(background, pixels.GetPixel(x, y)));
         }
     }
 

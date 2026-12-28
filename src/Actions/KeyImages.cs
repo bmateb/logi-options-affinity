@@ -14,7 +14,7 @@ namespace Loupedeck.DialcraftPlugin
     {
         // In percent of the key.
         private const Int32 IconLeft = 26;
-        private const Int32 IconTop = 14;
+        private const Int32 IconTop = 9;
         private const Int32 IconSize = 48;
 
         // For the user's own icons, which may be pixels. Small enough to stay well below 150 KB.
