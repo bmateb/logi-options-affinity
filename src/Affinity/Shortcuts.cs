@@ -9,7 +9,7 @@ namespace Loupedeck.DialcraftPlugin
     public sealed record ShortcutButton(String Id, String Name, String Group, String Keys);
 
     /// <summary>One step of a scroll gesture. Direction is 1 for up and -1 for down.</summary>
-    public sealed record ScrollStep(Int32 Direction, Boolean IsSwipe, ModifierKey Modifiers);
+    public sealed record ScrollStep(Int32 Direction, ModifierKey Modifiers);
 
     public sealed record ShortcutDial(String Id, String Name, String Group, String Left, String Right);
 
@@ -103,19 +103,14 @@ namespace Loupedeck.DialcraftPlugin
         /// <summary>Whether this is a key to press, not scrolling.</summary>
         public static Boolean IsKeys(String keys) => !TryParseScroll(keys, out _);
 
-        /// <summary>
-        /// Reads "ScrollUp", "ScrollDown", "SwipeUp" and "SwipeDown", with modifiers. Scrolling is like a mouse wheel and
-        /// swiping like a trackpad, which macOS does not turn sideways when Shift is held.
-        /// </summary>
+        /// <summary>Reads "ScrollUp" and "ScrollDown", with modifiers.</summary>
         public static Boolean TryParseScroll(String keys, out ScrollStep step)
         {
             var (key, modifiers) = SplitKeys(keys);
             step = key.ToLowerInvariant() switch
             {
-                "scrollup" => new ScrollStep(1, false, modifiers),
-                "scrolldown" => new ScrollStep(-1, false, modifiers),
-                "swipeup" => new ScrollStep(1, true, modifiers),
-                "swipedown" => new ScrollStep(-1, true, modifiers),
+                "scrollup" => new ScrollStep(1, modifiers),
+                "scrolldown" => new ScrollStep(-1, modifiers),
                 _ => null,
             };
             return step != null;

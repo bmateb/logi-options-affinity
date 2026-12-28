@@ -105,14 +105,13 @@ public class LogicTests
     }
 
     [Theory]
-    [InlineData("Alt+ScrollUp", 1, false, 0x80000UL)]
-    [InlineData("Ctrl+Alt+scrolldown", -1, false, 0xC0000UL)]
-    [InlineData("Mod+SwipeUp", 1, true, 0x100000UL)]
-    [InlineData("Shift+Cmd+SwipeDown", -1, true, 0x120000UL)]
-    public void Reads_scrolling(string keys, int direction, bool isSwipe, ulong flags)
+    [InlineData("Alt+ScrollUp", 1, 0x80000UL)]
+    [InlineData("Ctrl+Alt+scrolldown", -1, 0xC0000UL)]
+    [InlineData("Shift+Mod+ScrollUp", 1, 0x120000UL)]
+    public void Reads_scrolling(string keys, int direction, ulong flags)
     {
         Assert.True(Shortcuts.TryParseScroll(keys, out var step));
-        Assert.Equal((direction, isSwipe), (step.Direction, step.IsSwipe));
+        Assert.Equal(direction, step.Direction);
         Assert.Equal(flags, MacInput.Keys(step.Modifiers).Aggregate(0UL, (all, key) => all | key.Flag));
         Assert.True(Shortcuts.IsKeys("Mod+Add"));
     }

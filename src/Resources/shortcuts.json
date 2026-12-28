@@ -182,7 +182,6 @@
     { "id": "brushRotation", "name": "Brush Rotation", "group": "Painting", "left": "ArrowLeft", "right": "ArrowRight" },
     { "id": "zoom", "name": "Zoom", "group": "View", "left": "Alt+ScrollDown", "right": "Alt+ScrollUp" },
     { "id": "canvasRotation", "name": "Rotate Canvas", "group": "View", "left": "Cmd+ScrollDown", "right": "Cmd+ScrollUp" },
-    { "id": "canvasRotationCentre", "name": "Rotate Canvas (Centre)", "group": "View", "left": "Shift+Cmd+SwipeDown", "right": "Shift+Cmd+SwipeUp" },
     { "id": "tracking", "name": "Tracking", "group": "Text", "left": "Alt+ArrowLeft", "right": "Alt+ArrowRight" },
     { "id": "leading", "name": "Leading", "group": "Text", "left": "Alt+ArrowUp", "right": "Alt+ArrowDown" },
     { "id": "baselineShift", "name": "Baseline", "group": "Text", "left": "Alt+Shift+ArrowDown", "right": "Alt+Shift+ArrowUp" },

@@ -13,9 +13,7 @@ namespace Loupedeck.DialcraftPlugin
     {
         private const String CoreGraphics = "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics";
         private const String CoreFoundation = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
-        private const UInt32 UnitPixel = 0;
         private const UInt32 UnitLine = 1;
-        private const Int32 SwipePixels = 10;
         private const UInt32 HidEventTap = 0;
 
         /// <summary>Repeats a scroll step. Waits, so do not call it on the plugin's own thread.</summary>
@@ -41,8 +39,7 @@ namespace Loupedeck.DialcraftPlugin
                 Thread.Sleep(10);
                 for (var i = 0; i < times; i++)
                 {
-                    Post(CGEventCreateScrollWheelEvent2(
-                        IntPtr.Zero, step.IsSwipe ? UnitPixel : UnitLine, 1, step.Direction * (step.IsSwipe ? SwipePixels : 1), 0, 0), held);
+                    Post(CGEventCreateScrollWheelEvent2(IntPtr.Zero, UnitLine, 1, step.Direction, 0, 0), held);
                 }
 
                 // Time for Affinity to handle the scrolling while the keys are down.
