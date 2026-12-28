@@ -10,7 +10,7 @@ Edit in Affinity with dials and buttons: adjustments, layers, transforms, tools 
 
 **Long description** (500 characters at most, no links)
 
-For photographers and designers who use Affinity on a Mac. 327 buttons with icons, ready-made keypad pages and 40 dials for tools, adjustments, live filters, layers, blend modes, selections and text. Change the shortcuts and add your own scripts. Requires Affinity 3.3.3 or newer with Enable Affinity MCP turned on in its settings. Connects only to Affinity on your computer and collects no data. Independent plugin, not made or endorsed by Canva.
+For photographers and designers who use Affinity on a Mac. 327 buttons with icons, ready-made keypad pages and 41 dials for tools, adjustments, live filters, layers, blend modes, selections and text. Change the shortcuts and add your own scripts. Requires Affinity 3.3.3 or newer with Enable Affinity MCP turned on in its settings. Connects only to Affinity on your computer and collects no data. Independent plugin, not made or endorsed by Canva.
 
 **Platform:** macOS
 
@@ -37,5 +37,5 @@ Tool buttons press Affinity's keyboard shortcuts, and some keys mean different t
 - [x] Support and home page links in `src/package/metadata/LoupedeckPackage.yaml` open for everyone
 - [ ] Licence agreement reviewed and published
 - [ ] Screenshots show the real plugin, without Affinity or Logitech logos
-- [x] Version set to 1.0.4 and the package passes `logiplugintool verify`
+- [x] Version set to 1.0.5 and the package passes `logiplugintool verify`
 - [ ] Logitech Marketplace Developer Agreement read and accepted

@@ -182,6 +182,7 @@
     "brushRotation": "rotate-clockwise",
     "zoom": "zoom",
     "canvasRotation": "rotate-rectangle",
+    "canvasRotationCentre": "rotate-dot",
     "tracking": "letter-spacing",
     "leading": "line-height",
     "baselineShift": "baseline",

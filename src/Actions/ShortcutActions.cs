@@ -37,7 +37,7 @@ namespace Loupedeck.DialcraftPlugin
     /// <summary>Dials from the user's shortcuts.json: one key press per tick.</summary>
     public class ShortcutAdjustment : PluginDynamicAdjustment
     {
-        // Scrolling and menus take a moment, so turns that arrive meanwhile are merged.
+        // Scrolling takes a moment, so turns that arrive meanwhile are merged.
         private readonly TickAccumulator _ticks;
 
         public ShortcutAdjustment()

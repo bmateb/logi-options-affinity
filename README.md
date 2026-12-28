@@ -15,7 +15,7 @@ You need a Mac, Affinity 3.3.3 or newer, and Logi Options+ with Logi Plugin Serv
 
 ## Actions
 
-There are 327 buttons and 40 dials. 153 buttons and 29 dials run inside Affinity; the rest press Affinity's own Mac shortcuts, taken from its [help pages](https://www.affinity.studio/help/workspace-shortcuts-workspace/).
+There are 327 buttons and 41 dials. 153 buttons and 29 dials run inside Affinity; the rest press Affinity's own Mac shortcuts, taken from its [help pages](https://www.affinity.studio/help/workspace-shortcuts-workspace/).
 
 ### Keypad pages
 
@@ -49,7 +49,7 @@ A tool key does what it does in the studio you are in: `C` is Crop in the Pixel 
 | View | Zoom, rotate canvas |
 | Other | Undo / redo, page, grow / shrink selection, select node |
 
-**Rotate Layer** turns the selected layers. **Rotate Canvas** turns only your view of the document, as `⇧⌘` and scrolling does: keep the pointer over the document. The **Reset Rotation** button sets it straight again.
+**Rotate Layer** turns the selected layers. **Rotate Canvas** turns only your view of the document, as `⌘` and scrolling does, around the pointer. **Rotate Canvas (Centre)** is meant to turn it around the middle, as `⇧⌘` and a trackpad does. **Zoom** is `⌥` and scrolling. Keep the pointer over the document for all three. The **Reset Rotation** button sets it straight again.
 
 Pressing a layer, adjustment or live filter dial resets its value. Adjustment and filter dials edit the matching layer on the selected layer, and add one if there is none.
 
@@ -65,7 +65,7 @@ Pressing a layer, adjustment or live filter dial resets its value. Adjustment an
 
 Assign **Open My Files** to a button and press it to open your folder.
 
-**Shortcuts.** If you changed a shortcut in Affinity, or want a button for something that has none, give it a shortcut in Affinity and add it to `shortcuts.json`. List only your changes: an entry with the `id` of an existing button changes that button, and a new `id` adds one. The built-in ones are in [shortcuts.json](src/Resources/shortcuts.json). `Mod` is the Command key. `ScrollUp` and `ScrollDown` scroll at the pointer with the modifiers held, such as `Shift+Cmd+ScrollUp`. `Menu:Mod++` chooses the item that shows `⌘+` in Affinity's menus, on any keyboard layout.
+**Shortcuts.** If you changed a shortcut in Affinity, or want a button for something that has none, give it a shortcut in Affinity and add it to `shortcuts.json`. List only your changes: an entry with the `id` of an existing button changes that button, and a new `id` adds one. The built-in ones are in [shortcuts.json](src/Resources/shortcuts.json). `Mod` is the Command key. `ScrollUp` and `ScrollDown` turn the mouse wheel at the pointer with the modifiers held, such as `Alt+ScrollUp`; `SwipeUp` and `SwipeDown` scroll like a trackpad.
 
 ```json
 { "id": "penTool", "keys": "Shift+P" }

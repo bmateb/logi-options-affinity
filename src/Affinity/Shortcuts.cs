@@ -8,6 +8,9 @@ namespace Loupedeck.DialcraftPlugin
 
     public sealed record ShortcutButton(String Id, String Name, String Group, String Keys);
 
+    /// <summary>One step of a scroll gesture. Direction is 1 for up and -1 for down.</summary>
+    public sealed record ScrollStep(Int32 Direction, Boolean IsSwipe, ModifierKey Modifiers);
+
     public sealed record ShortcutDial(String Id, String Name, String Group, String Left, String Right);
 
     /// <summary>
@@ -41,8 +44,8 @@ namespace Loupedeck.DialcraftPlugin
               //          or: { "id": "myExport", "name": "My Export", "keys": "Mod+Alt+9" }
               "buttons": [
               ],
-              // For example: { "id": "zoom", "left": "Mod+-", "right": "Mod+=" }
-              // ScrollUp and ScrollDown scroll at the pointer, for example "Shift+Cmd+ScrollUp".
+              // For example: { "id": "brushSize", "left": "[", "right": "]" }
+              // ScrollUp and ScrollDown scroll at the pointer, for example "Alt+ScrollUp".
               "dials": [
               ]
             }
@@ -97,25 +100,25 @@ namespace Loupedeck.DialcraftPlugin
             return (key, modifiers);
         }
 
-        /// <summary>Whether this is a key to press, not scrolling or a menu item.</summary>
-        public static Boolean IsKeys(String keys) => !TryParseMenu(keys, out _, out _) && !TryParseScroll(keys, out _, out _);
+        /// <summary>Whether this is a key to press, not scrolling.</summary>
+        public static Boolean IsKeys(String keys) => !TryParseScroll(keys, out _);
 
-        /// <summary>Reads "ScrollUp" and "ScrollDown", with modifiers. Direction is 1 for up and -1 for down.</summary>
-        public static Boolean TryParseScroll(String keys, out Int32 direction, out ModifierKey modifiers)
+        /// <summary>
+        /// Reads "ScrollUp", "ScrollDown", "SwipeUp" and "SwipeDown", with modifiers. Scrolling is like a mouse wheel and
+        /// swiping like a trackpad, which macOS does not turn sideways when Shift is held.
+        /// </summary>
+        public static Boolean TryParseScroll(String keys, out ScrollStep step)
         {
-            (var rest, modifiers) = SplitKeys(keys);
-            direction = rest.ToLowerInvariant() switch { "scrollup" => 1, "scrolldown" => -1, _ => 0 };
-            return direction != 0;
-        }
-
-        /// <summary>Reads "Menu:Mod++": the item that shows this shortcut in Affinity's menus.</summary>
-        public static Boolean TryParseMenu(String keys, out String character, out ModifierKey modifiers)
-        {
-            const String Prefix = "Menu:";
-            var isMenu = keys?.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) == true;
-            (character, modifiers) = isMenu ? SplitKeys(keys[Prefix.Length..]) : (null, ModifierKey.None);
-            character = character?.ToUpperInvariant();
-            return isMenu && (character.Length == 1 ? true : throw new FormatException($"\"{keys}\" needs one character after the modifiers."));
+            var (key, modifiers) = SplitKeys(keys);
+            step = key.ToLowerInvariant() switch
+            {
+                "scrollup" => new ScrollStep(1, false, modifiers),
+                "scrolldown" => new ScrollStep(-1, false, modifiers),
+                "swipeup" => new ScrollStep(1, true, modifiers),
+                "swipedown" => new ScrollStep(-1, true, modifiers),
+                _ => null,
+            };
+            return step != null;
         }
 
         private static (String Key, ModifierKey Modifiers) SplitKeys(String keys)

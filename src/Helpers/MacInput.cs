@@ -13,11 +13,13 @@ namespace Loupedeck.DialcraftPlugin
     {
         private const String CoreGraphics = "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics";
         private const String CoreFoundation = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
+        private const UInt32 UnitPixel = 0;
         private const UInt32 UnitLine = 1;
+        private const Int32 SwipePixels = 10;
         private const UInt32 HidEventTap = 0;
 
-        /// <summary>Scrolls by a number of wheel steps; positive is up. Waits, so do not call it on the plugin's own thread.</summary>
-        public static void Scroll(Int32 steps, ModifierKey modifiers)
+        /// <summary>Repeats a scroll step. Waits, so do not call it on the plugin's own thread.</summary>
+        public static void Scroll(ScrollStep step, Int32 times)
         {
             if (!OperatingSystem.IsMacOS())
             {
@@ -29,7 +31,7 @@ namespace Loupedeck.DialcraftPlugin
             var pressed = new Stack<(UInt16 Code, UInt64 Flag)>();
             try
             {
-                foreach (var key in Keys(modifiers))
+                foreach (var key in Keys(step.Modifiers))
                 {
                     held |= key.Flag;
                     pressed.Push(key);
@@ -37,9 +39,10 @@ namespace Loupedeck.DialcraftPlugin
                 }
 
                 Thread.Sleep(10);
-                for (var i = 0; i < Math.Abs(steps); i++)
+                for (var i = 0; i < times; i++)
                 {
-                    Post(CGEventCreateScrollWheelEvent2(IntPtr.Zero, UnitLine, 1, Math.Sign(steps), 0, 0), held);
+                    Post(CGEventCreateScrollWheelEvent2(
+                        IntPtr.Zero, step.IsSwipe ? UnitPixel : UnitLine, 1, step.Direction * (step.IsSwipe ? SwipePixels : 1), 0, 0), held);
                 }
 
                 // Time for Affinity to handle the scrolling while the keys are down.
@@ -57,7 +60,8 @@ namespace Loupedeck.DialcraftPlugin
             // Asked last: macOS drops the events without saying so.
             if (!CGPreflightPostEventAccess())
             {
-                throw new UnauthorizedAccessException(MacMenu.NotAllowed);
+                throw new UnauthorizedAccessException(
+                    "macOS does not let Logi Plugin Service control other apps. Allow it in System Settings > Privacy & Security > Accessibility.");
             }
         }
 
